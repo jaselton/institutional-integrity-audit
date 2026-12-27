@@ -246,6 +246,7 @@ def lookup_works_by_doi(
     quiet: bool = False,
     fetch: Fetcher = request_json,
     batch_size: int = 50,
+    failures: dict[str, str] | None = None,
 ) -> dict[str, dict[str, Any]]:
     found: dict[str, dict[str, Any]] = {}
     clean = [doi for doi in (normalize_doi(d) for d in dois) if doi]
@@ -255,18 +256,41 @@ def lookup_works_by_doi(
             f"OpenAlex DOI batch {start // batch_size + 1} ({len(chunk)} DOIs)...",
             quiet=quiet,
         )
-        data = _get(
-            "/works",
-            {
-                "filter": "doi:" + "|".join(chunk),
-                "per_page": min(100, max(len(chunk), 1)),
-                "include_pulled": "true",
-                "select": "id,doi,title,display_name,publication_year,is_retracted,open_access,type",
-            },
-            mailto,
-            fetch,
-        )
-        for item in data.get("results") or []:
+        try:
+            data = _get(
+                "/works",
+                {
+                    "filter": "doi:" + "|".join(chunk),
+                    "per_page": min(100, max(len(chunk), 1)),
+                    "include_pulled": "true",
+                    "select": "id,doi,title,display_name,publication_year,is_retracted,open_access,type",
+                },
+                mailto,
+                fetch,
+            )
+        except AuditError as exc:
+            try:
+                data = _get(
+                    "/works",
+                    {
+                        "filter": "doi:" + "|".join(chunk),
+                        "per_page": min(100, max(len(chunk), 1)),
+                        "include_pulled": "true",
+                        "select": "id,doi,title,display_name,publication_year,is_retracted,open_access,type",
+                    },
+                    mailto,
+                    fetch,
+                )
+            except AuditError as retry_exc:
+                progress(
+                    f"OpenAlex batch failed after retry ({len(chunk)} DOIs): {retry_exc.message}",
+                    quiet=quiet,
+                )
+                if failures is not None:
+                    for doi in chunk:
+                        failures[doi] = retry_exc.message
+                continue
+        for item in (data or {}).get("results") or []:
             doi = normalize_doi(item.get("doi"))
             if doi:
                 found[doi] = {

@@ -43,6 +43,39 @@ def write_text(path: str | Path, text: str) -> None:
     out.write_text(text, encoding="utf-8")
 
 
+def load_notice_inputs(path: str | Path) -> dict[str, Any]:
+    """Return DOIs plus papers that have no DOI, for notice lookups."""
+    file_path = Path(path)
+    if not file_path.exists():
+        raise AuditError(
+            f"file not found: {file_path}",
+            hint="Pass a papers JSON file, a JSON DOI list, or a text file with one DOI per line.",
+        )
+    text = file_path.read_text(encoding="utf-8")
+    no_doi: list[dict[str, Any]] = []
+    if file_path.suffix.lower() == ".json":
+        data = read_json(file_path)
+        dois, no_doi = _notice_records_from_json(data, file_path)
+    else:
+        dois = []
+        for line in text.splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            doi = normalize_doi(stripped.split(",")[0])
+            if doi:
+                dois.append(doi)
+            else:
+                no_doi.append({"raw": stripped, "reason": "no DOI"})
+        dois = _unique(dois)
+    if not dois and not no_doi:
+        raise AuditError(
+            f"no DOIs found in {file_path}",
+            hint="Use one DOI per line, or a works JSON file with a doi field.",
+        )
+    return {"dois": dois, "no_doi": no_doi}
+
+
 def load_dois(path: str | Path) -> list[str]:
     file_path = Path(path)
     if not file_path.exists():
@@ -68,6 +101,54 @@ def load_dois(path: str | Path) -> list[str]:
             hint="Use one DOI per line, or a works JSON file with a doi field.",
         )
     return _unique(dois)
+
+
+def _notice_records_from_json(data: Any, file_path: Path) -> tuple[list[str], list[dict[str, Any]]]:
+    records: Iterable[Any]
+    if isinstance(data, list):
+        records = data
+    elif isinstance(data, dict):
+        if isinstance(data.get("works"), list):
+            records = data["works"]
+        elif isinstance(data.get("dois"), list):
+            records = data["dois"]
+        elif isinstance(data.get("papers"), list):
+            records = data["papers"]
+        else:
+            raise AuditError(
+                f"{file_path} does not contain a works, papers, or dois list.",
+                hint="Pass the JSON written by `integrity-audit works`, or a list of DOI strings.",
+            )
+    else:
+        raise AuditError(
+            f"{file_path} must be a JSON list or object.",
+            hint="Pass a works file or a list of DOIs.",
+        )
+
+    dois: list[str] = []
+    no_doi: list[dict[str, Any]] = []
+    for item in records:
+        if isinstance(item, str):
+            doi = normalize_doi(item)
+            if doi:
+                dois.append(doi)
+            else:
+                no_doi.append({"raw": item, "reason": "no DOI"})
+        elif isinstance(item, dict):
+            doi = normalize_doi(str(item.get("doi") or item.get("DOI") or ""))
+            if doi:
+                dois.append(doi)
+            else:
+                no_doi.append(
+                    {
+                        "title": item.get("title"),
+                        "raw": item.get("doi") or item.get("DOI"),
+                        "reason": "no DOI",
+                    }
+                )
+        else:
+            no_doi.append({"raw": item, "reason": "no DOI"})
+    return _unique(dois), no_doi
 
 
 def _dois_from_json(data: Any, file_path: Path) -> list[str]:

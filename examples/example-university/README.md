@@ -1,6 +1,6 @@
 # Example University worked example
 
-**FICTIONAL EXAMPLE DATA.** Example University, the Department of Coastal Ecology, Lumen Harbor, Nessa Quill, Ivo Pinemark, and every DOI, grant, table, card, and chart here are invented for this repository.
+**FICTIONAL EXAMPLE DATA.** Example University, the Department of Coastal Ecology, Lumen Harbor, Nessa Quill, Ivo Pinemark, and every DOI, grant, table, card, chart, grant deep-dive summary, and records-request draft here are invented for this repository. No records request was sent.
 
 ## What the example shows
 1. A confirmed department scope in `scope.json`.
@@ -14,6 +14,8 @@
    - `data/benign_replicates.csv`: ordinary independent replicates that the CLI does not flag
 4. Evidence cards for Strong, Moderate, Weak, and Drop, including a separate card for the sample-count and p-value example.
 5. A sample report and summary chart.
+6. A fictional grant deep-dive summary in `grant-deep-dive-summary.md`.
+7. A fictional records-request email draft in `records-request-draft.md`, marked DRAFT - NOT SENT.
 
 ## Run
 

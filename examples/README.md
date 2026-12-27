@@ -1,6 +1,6 @@
 # Examples
 
-**FICTIONAL EXAMPLE DATA.** Every institution, department, professor, DOI, grant, table, evidence card, report, and chart in this folder is synthetic. Nothing here is a real audit result.
+**FICTIONAL EXAMPLE DATA.** Every institution, department, professor, DOI, grant, table, evidence card, report, chart, grant deep-dive summary, and records-request draft in this folder is synthetic. Nothing here is a real audit result, and no records request was sent.
 
 ## Worked example
 See [example-university/](example-university/) for an end-to-end department audit of the fictional Example University.
@@ -16,3 +16,6 @@ integrity-audit demo
 - [Audit a department](prompts/audit-department.md)
 - [Screen a single spreadsheet](prompts/screen-spreadsheet.md)
 - [Check for retractions](prompts/check-retractions.md)
+- [Grant deep dive](prompts/grant-deep-dive.md)
+- [Single-paper deep dive](prompts/research-deep-dive.md)
+- [Records-request draft](prompts/records-request-draft.md)

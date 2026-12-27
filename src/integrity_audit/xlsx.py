@@ -13,42 +13,104 @@ REL_NS = {"r": "http://schemas.openxmlformats.org/package/2006/relationships"}
 OFFICE_REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 
 
-def read_xlsx(path: str | Path, sheet: str | None = None) -> tuple[list[str], list[list[str]]]:
+def list_xlsx_sheets(path: str | Path) -> list[str]:
+    return [entry["name"] for entry in list_xlsx_sheet_entries(path) if entry["kind"] == "worksheet"]
+
+
+def list_xlsx_sheet_entries(path: str | Path) -> list[dict[str, str]]:
     file_path = Path(path)
+    archive = _open_xlsx(file_path)
+    with archive:
+        return _sheet_entries(archive)
+
+
+def read_xlsx_grid(path: str | Path, sheet: str | None = None) -> dict[str, object]:
+    """Return every cell keyed by its real spreadsheet row and column.
+
+    Row 1 is included. Blank rows omitted from the XML keep their row numbers.
+    """
+    file_path = Path(path)
+    archive = _open_xlsx(file_path)
+    with archive:
+        entry = _choose_sheet(archive, sheet)
+        if entry["kind"] != "worksheet":
+            return {
+                "name": entry["name"],
+                "kind": entry["kind"],
+                "cells": {},
+                "max_row": 0,
+                "max_col": 0,
+                "empty": True,
+            }
+        shared = _shared_strings(archive)
+        root = ET.fromstring(archive.read(entry["path"]))
+        cells: dict[tuple[int, int], str] = {}
+        max_row = 0
+        max_col = 0
+        next_row = 1
+        for row in root.findall("m:sheetData/m:row", NS):
+            row_number = _row_number(row.get("r"), next_row)
+            next_row = row_number + 1
+            for cell in row.findall("m:c", NS):
+                ref = cell.get("r") or ""
+                col = _col_index(ref) + 1
+                value = _cell_value(cell, shared)
+                if value == "":
+                    continue
+                cells[(row_number, col)] = value
+                max_row = max(max_row, row_number)
+                max_col = max(max_col, col)
+        return {
+            "name": entry["name"],
+            "kind": "worksheet",
+            "cells": cells,
+            "max_row": max_row,
+            "max_col": max_col,
+            "empty": not cells,
+        }
+
+
+def read_xlsx(path: str | Path, sheet: str | None = None) -> tuple[list[str], list[list[str]]]:
+    grid = read_xlsx_grid(path, sheet=sheet)
+    if grid["kind"] != "worksheet":
+        raise AuditError(
+            f"sheet {grid['name']!r} is not a worksheet.",
+            hint="Pass a worksheet name, or omit --sheet to check every worksheet.",
+        )
+    if grid["empty"]:
+        raise AuditError(f"{path} has no rows.", hint="The first row should be a header.")
+    max_row = int(grid["max_row"])
+    max_col = int(grid["max_col"])
+    cells: dict[tuple[int, int], str] = grid["cells"]  # type: ignore[assignment]
+    header_row = min(row for row, _col in cells)
+    header_cells = [cells.get((header_row, col), "") for col in range(1, max_col + 1)]
+    header = [cell.strip() or f"column_{i+1}" for i, cell in enumerate(header_cells)]
+    body = [
+        [cells.get((row, col), "") for col in range(1, len(header) + 1)]
+        for row in range(header_row + 1, max_row + 1)
+    ]
+    return header, body
+
+
+def read_xlsx_table(path: str | Path, sheet: str | None = None) -> tuple[list[str], list[list[str]], int]:
+    """Return the header, body, and the spreadsheet row number of the first data row."""
+    header, body = read_xlsx(path, sheet=sheet)
+    grid = read_xlsx_grid(path, sheet=sheet)
+    cells: dict[tuple[int, int], str] = grid["cells"]  # type: ignore[assignment]
+    header_row = min(row for row, _col in cells)
+    return header, body, header_row + 1
+
+
+def _open_xlsx(file_path: Path) -> zipfile.ZipFile:
     if not file_path.exists():
         raise AuditError(f"file not found: {file_path}", hint="Pass an .xlsx workbook.")
     try:
-        archive = zipfile.ZipFile(file_path)
+        return zipfile.ZipFile(file_path)
     except zipfile.BadZipFile as exc:
         raise AuditError(
             f"{file_path} is not a readable .xlsx file.",
             hint="Export the sheet as CSV and rerun `integrity-audit sheets`.",
         ) from exc
-
-    with archive:
-        shared = _shared_strings(archive)
-        sheet_path = _sheet_path(archive, sheet)
-        root = ET.fromstring(archive.read(sheet_path))
-        rows: list[list[str]] = []
-        for row in root.findall("m:sheetData/m:row", NS):
-            values: dict[int, str] = {}
-            max_idx = -1
-            for cell in row.findall("m:c", NS):
-                ref = cell.get("r") or ""
-                idx = _col_index(ref)
-                max_idx = max(max_idx, idx)
-                values[idx] = _cell_value(cell, shared)
-            if max_idx < 0:
-                rows.append([])
-            else:
-                rows.append([values.get(i, "") for i in range(max_idx + 1)])
-    if not rows:
-        raise AuditError(f"{file_path} has no rows.", hint="The first row should be a header.")
-    width = max(len(r) for r in rows)
-    padded = [r + [""] * (width - len(r)) for r in rows]
-    header = [cell.strip() or f"column_{i+1}" for i, cell in enumerate(padded[0])]
-    body = [row[: len(header)] for row in padded[1:]]
-    return header, body
 
 
 def _shared_strings(archive: zipfile.ZipFile) -> list[str]:
@@ -63,30 +125,55 @@ def _shared_strings(archive: zipfile.ZipFile) -> list[str]:
     return strings
 
 
-def _sheet_path(archive: zipfile.ZipFile, sheet: str | None) -> str:
+def _sheet_entries(archive: zipfile.ZipFile) -> list[dict[str, str]]:
     workbook = ET.fromstring(archive.read("xl/workbook.xml"))
     sheets = workbook.findall("m:sheets/m:sheet", NS)
     if not sheets:
         raise AuditError("workbook has no sheets.", hint="Export a sheet as CSV.")
-    chosen = sheets[0]
+    rels = {
+        rel.get("Id"): rel
+        for rel in ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
+    }
+    entries = []
+    for index, sheet in enumerate(sheets, start=1):
+        name = sheet.get("name") or f"sheet_{index}"
+        rel = rels.get(sheet.get(OFFICE_REL))
+        target = (rel.get("Target") if rel is not None else "") or ""
+        rel_type = (rel.get("Type") if rel is not None else "") or ""
+        if target.startswith("/"):
+            path = target.lstrip("/")
+        elif target:
+            path = "xl/" + target.lstrip("/")
+        else:
+            path = f"xl/worksheets/sheet{index}.xml"
+        kind = "worksheet"
+        if "chartsheet" in rel_type or path.startswith("xl/chartsheets/"):
+            kind = "chartsheet"
+        elif rel_type and "worksheet" not in rel_type:
+            kind = "other"
+        entries.append({"name": name, "kind": kind, "path": path})
+    return entries
+
+
+def _choose_sheet(archive: zipfile.ZipFile, sheet: str | None) -> dict[str, str]:
+    entries = _sheet_entries(archive)
     if sheet:
-        match = next((s for s in sheets if (s.get("name") or "") == sheet), None)
+        match = next((entry for entry in entries if entry["name"] == sheet), None)
         if match is None:
-            names = ", ".join(s.get("name") or "?" for s in sheets)
+            names = ", ".join(entry["name"] for entry in entries)
             raise AuditError(
                 f"sheet {sheet!r} not found.",
                 hint=f"Available sheets: {names}",
             )
-        chosen = match
-    rel_id = chosen.get(OFFICE_REL)
-    rels = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
-    for rel in rels:
-        if rel.get("Id") == rel_id:
-            target = rel.get("Target") or ""
-            if target.startswith("/"):
-                return target.lstrip("/")
-            return "xl/" + target.lstrip("/")
-    return "xl/worksheets/sheet1.xml"
+        return match
+    worksheet = next((entry for entry in entries if entry["kind"] == "worksheet"), None)
+    return worksheet or entries[0]
+
+
+def _row_number(raw: str | None, fallback: int) -> int:
+    if raw and raw.isdigit():
+        return int(raw)
+    return fallback
 
 
 def _cell_value(cell: ET.Element, shared: list[str]) -> str:
@@ -104,6 +191,26 @@ def _cell_value(cell: ET.Element, shared: list[str]) -> str:
         except (ValueError, IndexError):
             return raw
     return raw
+
+
+def column_letter(index: int) -> str:
+    """Return the spreadsheet column letter for a 1-based column index."""
+    letters = ""
+    current = index
+    while current:
+        current, remainder = divmod(current - 1, 26)
+        letters = chr(65 + remainder) + letters
+    return letters or "A"
+
+
+def cell_ref(row: int, col: int) -> str:
+    return f"{column_letter(col)}{row}"
+
+
+def range_ref(row1: int, col1: int, row2: int, col2: int) -> str:
+    start = cell_ref(row1, col1)
+    end = cell_ref(row2, col2)
+    return start if start == end else f"{start}:{end}"
 
 
 def _col_index(ref: str) -> int:

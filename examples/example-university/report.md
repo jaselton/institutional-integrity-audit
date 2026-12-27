@@ -24,6 +24,7 @@ Four fictional papers keep a numeric anomaly after review; one candidate is drop
 | Papers found | 7 unique DOIs |
 | Papers with usable data | 6 |
 | Papers checked | 6 |
+| Sources unavailable | 0 in this offline fictional example |
 | What remains | Image checks were not run. The theory note has no measurements. |
 
 ## Summary chart
