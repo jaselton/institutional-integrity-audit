@@ -1,0 +1,32 @@
+{
+  "label": "FICTIONAL EXAMPLE DATA",
+  "kind": "department",
+  "institution": "Example University",
+  "department": "Department of Coastal Ecology",
+  "people": [
+    {
+      "name": "Lumen Harbor",
+      "role": "professor",
+      "openalex_id": null,
+      "status": "fictional"
+    },
+    {
+      "name": "Nessa Quill",
+      "role": "professor",
+      "openalex_id": null,
+      "status": "fictional"
+    },
+    {
+      "name": "Ivo Pinemark",
+      "role": "professor",
+      "openalex_id": null,
+      "status": "fictional"
+    }
+  ],
+  "year_from": 2018,
+  "year_to": 2024,
+  "include_grants": true,
+  "image_checks": false,
+  "confirmed": true,
+  "notes": "Synthetic onboarding record for the worked example. No real people or institutions."
+}

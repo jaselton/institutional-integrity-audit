@@ -1,0 +1,12 @@
+{
+  "label": "FICTIONAL EXAMPLE DATA",
+  "note": "Synthetic known-record notes. These DOIs are not real Crossref or OpenAlex records.",
+  "papers": [
+    {
+      "doi": "10.5555/example.university.fictional.001",
+      "is_retracted": false,
+      "has_correction": false,
+      "updates": []
+    }
+  ]
+}
