@@ -212,6 +212,7 @@ def _cross_sheet_blocks(grids: dict[str, dict[str, Any]]) -> tuple[list[dict[str
             index[key].append((run_index, start))
 
     seen: set[tuple[Any, ...]] = set()
+    covered: dict[tuple[int, int], list[tuple[int, int, int, int]]] = defaultdict(list)
     matches: list[dict[str, Any]] = []
     for hits in index.values():
         if len(hits) < 2 or len(hits) > MAX_WINDOW_HITS:
@@ -222,15 +223,18 @@ def _cross_sheet_blocks(grids: dict[str, dict[str, Any]]) -> tuple[list[dict[str
                 right = runs[right_run_index]
                 if left["sheet"] == right["sheet"]:
                     continue
-                if not _match_starts_here(left["values"], left_start, right["values"], right_start):
+                if _window_already_covered(covered, left_run_index, right_run_index, left_start, right_start):
                     continue
-                length = _extend_match(left["values"], left_start, right["values"], right_start)
+                back = _extend_match_backward(left["values"], left_start, right["values"], right_start)
+                match_left = left_start - back
+                match_right = right_start - back
+                length = back + _extend_match(left["values"], left_start, right["values"], right_start)
                 if length < MIN_SERIES:
                     continue
-                left_values = left["values"][left_start : left_start + length]
+                left_values = left["values"][match_left : match_left + length]
                 if not _informative(left_values):
                     continue
-                record = _match_record(left, left_start, right, right_start, length)
+                record = _match_record(left, match_left, right, match_right, length)
                 key = (
                     record["left"]["sheet"],
                     record["left"]["ref"],
@@ -242,6 +246,9 @@ def _cross_sheet_blocks(grids: dict[str, dict[str, Any]]) -> tuple[list[dict[str
                     continue
                 seen.add(key)
                 matches.append(record)
+                covered[(left_run_index, right_run_index)].append(
+                    (match_left, match_left + length - 1, match_right, match_right + length - 1)
+                )
 
     merged = _drop_contained_matches(_merge_adjacent_matches(matches))
     merged.sort(key=lambda item: (-item["matching_points"], item["left"]["sheet"], item["left"]["ref"]))
@@ -324,10 +331,28 @@ def _finish_run(
     }
 
 
-def _match_starts_here(left: list[float], left_start: int, right: list[float], right_start: int) -> bool:
-    if left_start == 0 or right_start == 0:
-        return True
-    return not _close(left[left_start - 1], right[right_start - 1])
+def _window_already_covered(
+    covered: dict[tuple[int, int], list[tuple[int, int, int, int]]],
+    left_run_index: int,
+    right_run_index: int,
+    left_start: int,
+    right_start: int,
+) -> bool:
+    for left_lo, left_hi, right_lo, right_hi in covered.get((left_run_index, right_run_index), []):
+        if left_lo <= left_start <= left_hi and right_lo <= right_start <= right_hi:
+            return True
+    return False
+
+
+def _extend_match_backward(left: list[float], left_start: int, right: list[float], right_start: int) -> int:
+    back = 0
+    while (
+        left_start - back - 1 >= 0
+        and right_start - back - 1 >= 0
+        and _close(left[left_start - back - 1], right[right_start - back - 1])
+    ):
+        back += 1
+    return back
 
 
 def _extend_match(left: list[float], left_start: int, right: list[float], right_start: int) -> int:
@@ -375,19 +400,24 @@ def _location(run: dict[str, Any], cells_in_match: list[tuple[int, int, float]])
     }
 
 
-def _nearby_labels(grid: dict[str, Any], row1: int, col1: int, row2: int, col2: int) -> dict[str, str | None]:
+LABEL_CAP = 6
+
+
+def _nearby_labels(grid: dict[str, Any], row1: int, col1: int, row2: int, col2: int) -> dict[str, Any]:
     cells: dict[tuple[int, int], str] = grid["cells"]
-    row_label = None
-    for col in range(col1 - 1, 0, -1):
-        text = cells.get((row1, col), "").strip()
-        if text and _parse_number(text) is None:
-            row_label = text
+    row_labels: list[str] = []
+    for row in range(row1, row2 + 1):
+        label = _label_to_left(cells, row, col1)
+        if label and label not in row_labels:
+            row_labels.append(label)
+        if len(row_labels) >= LABEL_CAP:
             break
-    column_label = None
-    for row in range(row1 - 1, 0, -1):
-        text = cells.get((row, col1), "").strip()
-        if text and _parse_number(text) is None:
-            column_label = text
+    column_labels: list[str] = []
+    for col in range(col1, col2 + 1):
+        label = _label_above(cells, row1, col)
+        if label and label not in column_labels:
+            column_labels.append(label)
+        if len(column_labels) >= LABEL_CAP:
             break
     section_heading = None
     for row in range(row1 - 1, 0, -1):
@@ -403,14 +433,32 @@ def _nearby_labels(grid: dict[str, Any], row1: int, col1: int, row2: int, col2: 
             texts.append(text)
         if has_number or not texts:
             continue
-        if texts[0] != column_label and texts[0] != row_label:
+        if texts[0] not in column_labels and texts[0] not in row_labels:
             section_heading = texts[0]
             break
     return {
-        "row_label": row_label,
-        "column_label": column_label,
+        "row_label": row_labels[0] if row_labels else None,
+        "row_labels": row_labels,
+        "column_label": column_labels[0] if column_labels else None,
+        "column_labels": column_labels,
         "section_heading": section_heading,
     }
+
+
+def _label_to_left(cells: dict[tuple[int, int], str], row: int, col1: int) -> str | None:
+    for col in range(col1 - 1, 0, -1):
+        text = cells.get((row, col), "").strip()
+        if text and _parse_number(text) is None:
+            return text
+    return None
+
+
+def _label_above(cells: dict[tuple[int, int], str], row1: int, col: int) -> str | None:
+    for row in range(row1 - 1, 0, -1):
+        text = cells.get((row, col), "").strip()
+        if text and _parse_number(text) is None:
+            return text
+    return None
 
 
 def _merge_adjacent_matches(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -580,8 +628,14 @@ def _match_flag(match: dict[str, Any], *, omitted_note: int) -> dict[str, Any]:
     )
 
 
-def _format_label_map(labels: dict[str, str | None]) -> str:
-    parts = [f"{key}={value}" for key, value in labels.items() if value]
+def _format_label_map(labels: dict[str, Any]) -> str:
+    parts = []
+    for key in ("row_labels", "column_labels", "section_heading"):
+        value = labels.get(key)
+        if isinstance(value, list) and value:
+            parts.append(f"{key}={', '.join(value)}")
+        elif value:
+            parts.append(f"{key}={value}")
     return ", ".join(parts) if parts else "(none)"
 
 

@@ -437,6 +437,29 @@ class WorkbookSheetTests(unittest.TestCase):
             self.assertTrue(headings)
             self.assertTrue(all(heading == "Assay block" for heading in headings))
             self.assertFalse(any(heading == "control" for heading in headings))
+            row_labels = [
+                location["nearby_labels"].get("row_labels")
+                for flag in result["flags"]
+                if flag["check"] == "cross_sheet_identical_block"
+                for location in flag["details"]["locations"]
+            ]
+            self.assertTrue(any(labels == ["control", "treated"] for labels in row_labels))
+
+    def test_match_starting_with_low_information_window_is_found(self):
+        varied = [f"{index + 1.25:.2f}" for index in range(50)]
+        rows = [["reading"]] + [["0"]] * 5 + [[value] for value in varied]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(
+                Path(tmp) / "fictional-leading-zeros.xlsx",
+                {"left": rows, "right": rows},
+            )
+            result = check_spreadsheet(path)
+            flag = next(
+                item for item in result["flags"] if item["check"] == "cross_sheet_identical_block"
+            )
+            refs = {location["ref"] for location in flag["details"]["locations"]}
+            self.assertIn("A2:A56", refs)
+            self.assertEqual(flag["matching_points"], 55)
 
     def test_blank_first_row_uses_first_populated_header(self):
         from integrity_audit.xlsx import read_xlsx, read_xlsx_grid
