@@ -21,5 +21,11 @@ Recompute the flag from the original file. Column names such as `replicate_1` ar
 ## Notices command finds nothing for a fictional DOI
 The Example University DOIs are synthetic. Live Crossref and OpenAlex lookups will not find them. Use the command on real public DOIs when you run an actual audit, and still read the notice text.
 
+## Notices reports unresolved DOIs
+A rate-limit or other lookup error is a failed lookup, not a missing record. The JSON lists those DOIs under `unresolved_dois` and `lookup_failed`. Retry them. Papers with no DOI are counted under `no_doi`. DOIs that Crossref does not hold are counted under `not_in_crossref`, and those registered with another agency are counted under `outside_crossref`.
+
+## Workbook checks only one sheet
+`integrity-audit sheets workbook.xlsx` checks every sheet and reports identical value blocks that appear on different sheets, with both locations and nearby labels. Pass `--sheet Name` only when you want one worksheet.
+
 ## Demo cannot find `examples/example-university`
 Run the demo from a clone of this repository, or pass `--out` after installing the package from that clone.

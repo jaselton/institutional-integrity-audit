@@ -16,19 +16,24 @@ Save progress in the working folder. Keep a `scope.json` file, batch notes, evid
 ## 2. Known record
 For every paper, look up existing public notices: Retraction Watch data via Crossref, Crossref update notices, PubPeer, and ORI findings. Read the notice text itself. Note who the notice holds responsible, whether a notice was later rescinded, and any public response from the authors. Keep honest-error and failed-replication retractions separate from image or data problems.
 
+Look up Crossref updates in batches of about 20 to 50 DOIs. The helper command is `integrity-audit notices --dois-file papers.json`. Treat a rate-limit response or other error as a failed lookup to retry, never as "not found," and report any DOIs still unresolved. Count papers with no DOI and DOIs registered outside Crossref separately. If a publisher page blocks the notice text, try an archived copy, an institutional repository or the published abstract. Record any notice you still can't read as unverified rather than guessing what it says.
+
 Verify journal name and year on Crossref or OpenAlex before reporting bibliographic details.
 
 ## 3. Grants
-If grants are included, collect each person's public awards from NIH RePORTER, the NSF Awards API, USAspending and the grants acknowledged on their papers. Link awards to the papers that cite them. Award totals cover the whole grant, not one paper. Mark center and training grants as weak links.
+If grants are included, collect each person's public awards from NIH RePORTER, the NSF Awards API, USAspending and the grants acknowledged on their papers. Link awards to the papers that cite them. Award totals cover the whole grant, not one paper. Mark center and training grants as weak links. For a close review of one award or one researcher's portfolio, use the grant-deep-dive skill (`skills/grant-deep-dive/SKILL.md`).
 
 ## 4. Numeric checks
 Download open-access full text and supplementary data (Europe PMC, the PMC open-access set, or fetchpdf). Start with papers where the person is first or last author.
 - Run the seeded-RNG screen on the source data.
-- Check spreadsheets for duplicated rows or columns, columns that differ by a fixed offset or ratio, a constant offset and scale across series, a later segment copied from an earlier segment, identical decimal endings, impossible values, and reported means that can't come from the stated sample size.
-- Compare the sample count stated in the methods, or shown in a panel such as blot lanes, with the number of points plotted in the corresponding chart. Flag unexplained exclusions.
+- Check spreadsheets for duplicated rows or columns, columns that differ by a fixed offset or ratio, a constant offset and scale across series, a later segment copied from an earlier segment, identical decimal endings, impossible values, and reported means that can't come from the stated sample size. Use `integrity-audit sheets path/to/table.csv`. For a workbook, check every sheet rather than only the first one.
+- Compare blocks of values across every sheet of the same workbook, especially where the same values carry different condition labels. `integrity-audit sheets path/to/workbook.xlsx` reports both locations and nearby labels.
+- Before keeping a duplicate, rule out repeated axes, index rows, shared controls, covariates reused across panels, unit conversions and values that are equal by definition.
+- Compare the sample count stated in the methods, or shown in a panel such as blot lanes, with the number of points plotted in the corresponding chart. Flag unexplained exclusions. Use `integrity-audit samples`.
 - Recompute reported statistics from source data when it exists. If only a plot is available, digitize the points and treat the result as approximate. Show how the result changes with and without excluded points.
 - Where a suitable public dataset exists, re-run the comparison and report whether the direction and significance agree, with caveats about differences in measurement and cohort.
 - Recompute every flag from the original file before keeping it.
+- For a close review of one paper or one researcher's body of work, use the research-deep-dive skill (`skills/research-deep-dive/SKILL.md`).
 
 ## 5. Image checks (optional)
 Only run these if the owner asks. Automated image matching produces mostly false alarms, so treat its output as candidates.
@@ -49,7 +54,8 @@ Rank by grade, then by how clearly the evidence can be shown.
 - One summary chart in the house style, with counts only.
 - A breakdown by department when the scope covers more than one.
 - One evidence card per kept finding: plain headline, category, impact on the paper's conclusion, DOI, figure or table or source-data location, what was found, the exact transformation or reproduction recipe, a side-by-side evidence table, the number of matching points, possible benign explanations, verification steps performed, the author's position, linked grants, and the grade.
-- State coverage: people in scope, papers found, papers with usable data, papers checked, and what remains.
+- State coverage: people in scope, people unmatched, papers found, papers with usable data, papers checked, sources that were unavailable, and what remains.
+- List open questions that only unpublished records could answer. If the owner wants to request those records, use the records-request-emails skill (`skills/records-request-emails/SKILL.md`) to draft a narrow request. Drafts only: the owner approves the exact text, recipient and any fees before anything is sent.
 - Write the report as Markdown or HTML in the working folder.
 
 ## Rules

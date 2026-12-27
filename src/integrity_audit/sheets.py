@@ -10,7 +10,7 @@ from typing import Any
 
 from integrity_audit.errors import AuditError
 from integrity_audit.io_util import read_csv_rows
-from integrity_audit.xlsx import read_xlsx
+from integrity_audit.xlsx import list_xlsx_sheets, read_xlsx
 
 MIN_SERIES = 5
 ABS_TOL = 1e-9
@@ -19,6 +19,15 @@ PERCENT_NAMES = re.compile(r"(percent|pct|percentage|%)", re.I)
 PVALUE_NAMES = re.compile(r"(^p$|p[_-]?val|pvalue|p_value)", re.I)
 COUNT_NAMES = re.compile(r"(^n$|\bcounts?\b|\bsamples?\b|\bn_samples\b|\bfreq\b)", re.I)
 PROPORTION_NAMES = re.compile(r"(proportion|fraction|rate)$", re.I)
+AXIS_NAMES = re.compile(r"(^index$|^id$|^n$|^time$|^hour$|^hours$|^day$|^x$|^axis$|_index$)", re.I)
+REVIEW_BEFORE_KEEPING = [
+    "repeated axes",
+    "index rows",
+    "shared controls",
+    "covariates reused across panels",
+    "unit conversions",
+    "values equal by definition",
+]
 
 
 def load_table(path: str | Path, sheet: str | None = None) -> tuple[list[str], list[list[str]]]:
@@ -35,7 +44,65 @@ def load_table(path: str | Path, sheet: str | None = None) -> tuple[list[str], l
 
 
 def check_spreadsheet(path: str | Path, sheet: str | None = None) -> dict[str, Any]:
+    file_path = Path(path)
+    suffix = file_path.suffix.lower()
+    if suffix in {".xlsx", ".xlsm"} and sheet is None:
+        return _check_workbook(file_path)
     header, rows = load_table(path, sheet=sheet)
+    result = _check_table(path, header, rows, sheet=sheet)
+    result["review_before_keeping"] = list(REVIEW_BEFORE_KEEPING)
+    return result
+
+
+def _check_workbook(path: Path) -> dict[str, Any]:
+    sheet_names = list_xlsx_sheets(path)
+    per_sheet: dict[str, Any] = {}
+    tables: dict[str, tuple[list[str], list[list[str]]]] = {}
+    flags: list[dict[str, Any]] = []
+    for name in sheet_names:
+        header, rows = read_xlsx(path, sheet=name)
+        tables[name] = (header, rows)
+        sheet_result = _check_table(path, header, rows, sheet=name)
+        per_sheet[name] = {
+            "rows": sheet_result["rows"],
+            "columns": sheet_result["columns"],
+            "flag_count": sheet_result["flag_count"],
+            "flags": sheet_result["flags"],
+        }
+        for flag in sheet_result["flags"]:
+            tagged = dict(flag)
+            tagged["sheet"] = name
+            flags.append(tagged)
+    flags.extend(_cross_sheet_blocks(tables))
+    flags.sort(key=lambda item: (0 if item["severity"] == "alert" else 1, item["check"], item.get("sheet") or ""))
+    first_header, _first_rows = tables[sheet_names[0]]
+    return {
+        "file": str(path),
+        "sheet": None,
+        "sheets_checked": sheet_names,
+        "rows": sum(len(rows) for _, rows in tables.values()),
+        "columns": first_header,
+        "flag_count": len(flags),
+        "flags": flags,
+        "per_sheet": per_sheet,
+        "review_before_keeping": list(REVIEW_BEFORE_KEEPING),
+        "note": (
+            "Flags are candidate numeric anomalies. Recompute each one from the original file "
+            "before keeping it. Describe findings as numeric anomalies or candidate duplications. "
+            "Every sheet was checked. Identical blocks across sheets are candidates until repeated "
+            "axes, index rows, shared controls, covariates, unit conversions and values equal by "
+            "definition are ruled out."
+        ),
+    }
+
+
+def _check_table(
+    path: str | Path,
+    header: list[str],
+    rows: list[list[str]],
+    *,
+    sheet: str | None,
+) -> dict[str, Any]:
     flags: list[dict[str, Any]] = []
     flags.extend(_duplicate_rows(header, rows))
     flags.extend(_duplicate_columns(header, rows))
@@ -97,6 +164,131 @@ def _duplicate_columns(header: list[str], rows: list[list[str]]) -> list[dict[st
                     )
                 )
     return flags
+
+
+def _cross_sheet_blocks(
+    tables: dict[str, tuple[list[str], list[list[str]]]],
+) -> list[dict[str, Any]]:
+    blocks: list[dict[str, Any]] = []
+    for sheet_name, (header, rows) in tables.items():
+        blocks.extend(_numeric_blocks(sheet_name, header, rows))
+    flags = []
+    for i, left in enumerate(blocks):
+        for right in blocks[i + 1 :]:
+            if left["sheet"] == right["sheet"]:
+                continue
+            match = _matching_block(left["values"], right["values"])
+            if match is None:
+                continue
+            left_start, right_start, length = match
+            left_rows = left["rows"][left_start : left_start + length]
+            right_rows = right["rows"][right_start : right_start + length]
+            flags.append(
+                _flag(
+                    "cross_sheet_identical_block",
+                    "alert",
+                    (
+                        f"Sheet {left['sheet']!r} column {left['column']!r} rows "
+                        f"{left_rows[0]}-{left_rows[-1]} match sheet {right['sheet']!r} "
+                        f"column {right['column']!r} rows {right_rows[0]}-{right_rows[-1]} "
+                        f"across {length} values. Nearby labels: "
+                        f"{_format_labels(left['nearby_labels'])} vs "
+                        f"{_format_labels(right['nearby_labels'])}."
+                    ),
+                    matching_points=length,
+                    details={
+                        "locations": [
+                            {
+                                "sheet": left["sheet"],
+                                "column": left["column"],
+                                "rows": left_rows,
+                                "nearby_labels": left["nearby_labels"],
+                            },
+                            {
+                                "sheet": right["sheet"],
+                                "column": right["column"],
+                                "rows": right_rows,
+                                "nearby_labels": right["nearby_labels"],
+                            },
+                        ],
+                        "values": left["values"][left_start : left_start + length],
+                    },
+                )
+            )
+    return flags
+
+
+def _numeric_blocks(sheet_name: str, header: list[str], rows: list[list[str]]) -> list[dict[str, Any]]:
+    blocks = []
+    for index, name in enumerate(header):
+        values: list[float] = []
+        row_numbers: list[int] = []
+        for row_number, row in enumerate(rows, start=2):
+            parsed = _parse_number(row[index] if index < len(row) else "")
+            if parsed is None:
+                continue
+            values.append(parsed)
+            row_numbers.append(row_number)
+        if len(values) < MIN_SERIES or _looks_like_axis(name, values):
+            continue
+        blocks.append(
+            {
+                "sheet": sheet_name,
+                "column": name,
+                "values": values,
+                "rows": row_numbers,
+                "nearby_labels": _nearby_labels(header, rows, index),
+            }
+        )
+    return blocks
+
+
+def _matching_block(left: list[float], right: list[float]) -> tuple[int, int, int] | None:
+    best: tuple[int, int, int] | None = None
+    for left_start in range(len(left)):
+        for right_start in range(len(right)):
+            length = 0
+            while (
+                left_start + length < len(left)
+                and right_start + length < len(right)
+                and _close(left[left_start + length], right[right_start + length])
+            ):
+                length += 1
+            if length >= MIN_SERIES and (best is None or length > best[2]):
+                best = (left_start, right_start, length)
+    return best
+
+
+def _nearby_labels(header: list[str], rows: list[list[str]], numeric_index: int) -> list[str]:
+    labels: list[str] = []
+    seen: set[str] = set()
+    for index, name in enumerate(header):
+        if index == numeric_index:
+            continue
+        for row in rows:
+            raw = row[index].strip() if index < len(row) else ""
+            if not raw or _parse_number(raw) is not None:
+                continue
+            key = f"{name}={raw}"
+            if key not in seen:
+                seen.add(key)
+                labels.append(key)
+    return labels[:12]
+
+
+def _format_labels(labels: list[str]) -> str:
+    return ", ".join(labels) if labels else "(none)"
+
+
+def _looks_like_axis(name: str, values: list[float]) -> bool:
+    if AXIS_NAMES.search(name or ""):
+        return True
+    if len(values) < MIN_SERIES:
+        return False
+    if any(abs(value - round(value)) > 1e-9 for value in values):
+        return False
+    ints = [int(round(value)) for value in values]
+    return ints == list(range(ints[0], ints[0] + len(ints)))
 
 
 def _numeric_columns(header: list[str], rows: list[list[str]]) -> dict[str, list[float | None]]:

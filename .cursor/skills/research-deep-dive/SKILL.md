@@ -20,6 +20,7 @@ Use this for a deep review of a single paper or of one researcher's body of work
 
 ## 3. Known record
 - Check Retraction Watch data via Crossref (`integrity-audit notices --doi DOI` or `--dois-file papers.json`), Crossref update notices, PubPeer, and ORI findings. Read each notice itself.
+- Treat a rate-limit response or other lookup error as a failed lookup to retry, never as "not found." If a publisher page blocks the notice text, try an archived copy, an institutional repository or the published abstract, and record any notice you still can't read as unverified.
 - Note who a notice holds responsible, whether it was later rescinded, and any public response from the authors. Keep honest-error and failed-replication notices separate from image or data problems.
 
 ## 4. Sample counts
@@ -34,11 +35,12 @@ Use this for a deep review of a single paper or of one researcher's body of work
 ## 6. Source-data checks
 Check spreadsheets and tables with `integrity-audit sheets path/to/table.csv` for:
 - duplicated rows or columns;
+- blocks of values repeated across sheets of the same workbook, especially under different condition labels;
 - columns or series that differ by a fixed offset or ratio, or by a constant offset and scale;
 - a later segment copied from an earlier segment;
 - identical decimal endings across supposedly independent values;
 - impossible values, and reported means that can't come from the stated sample size.
-Recompute every flag from the original file before keeping it, and record the exact transformation that reproduces it.
+For a workbook, run `integrity-audit sheets path/to/workbook.xlsx` so every sheet is checked. Rule out repeated axes, index rows, shared controls, covariates reused across panels, unit conversions and values that are equal by definition. Recompute every flag from the original file before keeping it, and record the exact transformation that reproduces it.
 
 ## 7. Seeded-RNG screen
 - Run the seeded-RNG screen in `docs/rng.md` on the source data, then tables and figures. Use `integrity-audit rng path/to/source-data --margin-bits auto`.
@@ -71,5 +73,5 @@ Write one evidence card per kept finding:
 
 ## 12. Report
 - For one paper, the evidence cards and a short summary of what was checked and what couldn't be checked.
-- For a researcher, a summary chart in the house style (`docs/chart.md`, `integrity-audit chart`) with counts only, the evidence cards, and coverage: papers found, papers with usable data, papers checked, and what remains.
+- For a researcher, a summary chart in the house style (`docs/chart.md`, `integrity-audit chart`) with counts only, the evidence cards, and coverage: papers found, papers with usable data, papers checked, sources that were unavailable, and what remains.
 - List open questions that only unpublished records could answer, and use the records-request-emails skill (`skills/records-request-emails/SKILL.md`) if the owner wants a draft request.

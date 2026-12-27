@@ -9,6 +9,8 @@ Run a research deep dive on the paper with DOI 10.5555/example.university.fictio
 Use the research-deep-dive skill in this repository.
 Read the full paper and supplements. Check public notices with integrity-audit notices.
 Screen source data with integrity-audit sheets, samples, stats, and rng.
+If the source data is a workbook, check every sheet and compare identical value blocks across sheets.
+Treat a failed notice lookup as unresolved, not as a missing record.
 Recompute every flag from the original file. Write an evidence card for each kept finding.
 Do not claim intent or responsibility unless a public source does.
 Keep image checks off unless I ask.

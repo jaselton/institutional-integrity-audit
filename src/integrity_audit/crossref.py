@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from integrity_audit.errors import AuditError
 from integrity_audit.http import add_query, contact_email, progress, request_json
 from integrity_audit.ids import normalize_doi
 
@@ -50,7 +51,24 @@ def lookup_updates(
         if email:
             params["mailto"] = email
         url = add_query(CROSSREF, params)
-        data = fetch(url, mailto=mailto)
+        try:
+            data = _fetch_with_retry(fetch, url, mailto=mailto)
+        except AuditError as exc:
+            progress(
+                f"Crossref batch failed after retry ({len(chunk)} DOIs): {exc.message}",
+                quiet=quiet,
+            )
+            for doi in chunk:
+                found[doi] = {
+                    "doi": doi,
+                    "found": False,
+                    "lookup_status": "failed",
+                    "error": exc.message,
+                    "title": None,
+                    "updates": [],
+                    "registration_agency": None,
+                }
+            continue
         items = ((data or {}).get("message") or {}).get("items") or []
         for item in items:
             doi = normalize_doi(item.get("DOI"))
@@ -58,16 +76,45 @@ def lookup_updates(
                 continue
             found[doi] = _simplify_crossref(item)
         for doi in chunk:
-            found.setdefault(
-                doi,
-                {
-                    "doi": doi,
-                    "found": False,
-                    "title": None,
-                    "updates": [],
-                },
-            )
+            if doi in found:
+                continue
+            agency, agency_status = _lookup_agency(doi, fetch=fetch, mailto=mailto)
+            found[doi] = {
+                "doi": doi,
+                "found": False,
+                "lookup_status": "not_in_crossref",
+                "title": None,
+                "updates": [],
+                "registration_agency": agency,
+                "agency_lookup_status": agency_status,
+            }
     return found
+
+
+def _fetch_with_retry(fetch: Fetcher, url: str, *, mailto: str | None) -> Any:
+    try:
+        return fetch(url, mailto=mailto)
+    except AuditError:
+        return fetch(url, mailto=mailto)
+
+
+def _lookup_agency(
+    doi: str,
+    *,
+    fetch: Fetcher,
+    mailto: str | None,
+) -> tuple[str | None, str]:
+    url = f"{CROSSREF}/{doi}/agency"
+    try:
+        data = _fetch_with_retry(fetch, url, mailto=mailto)
+    except AuditError:
+        return None, "failed"
+    message = (data or {}).get("message") or {}
+    agency = message.get("agency") or {}
+    agency_id = agency.get("id") if isinstance(agency, dict) else None
+    if agency_id:
+        return str(agency_id).lower(), "found"
+    return None, "not_found"
 
 
 def _simplify_crossref(item: dict[str, Any]) -> dict[str, Any]:
@@ -93,8 +140,10 @@ def _simplify_crossref(item: dict[str, Any]) -> dict[str, Any]:
     return {
         "doi": normalize_doi(item.get("DOI")),
         "found": True,
+        "lookup_status": "found",
         "title": title_text,
         "updates": updates,
+        "registration_agency": "crossref",
     }
 
 

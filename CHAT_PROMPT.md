@@ -25,12 +25,12 @@ Save the answers to a `scope.json` file in the working folder, or restate them i
 - Skip theory and proof papers. Only data-based work can be checked.
 - Build one paper list keyed by DOI. Record each person's author position and leave out large consortium papers.
 - Run data hygiene checks: duplicates, page caps, and missing years.
-- For every paper, look up Retraction Watch data via Crossref, Crossref update notices, PubPeer, and ORI findings. Read the notice text itself. Note who the notice holds responsible, whether a notice was later rescinded, and any public response from the authors. Keep honest-error and failed-replication retractions separate from image or data problems.
+- For every paper, look up Retraction Watch data via Crossref, Crossref update notices, PubPeer, and ORI findings. Read the notice text itself. Look up Crossref updates in batches of about 20 to 50 DOIs. Treat a rate-limit response or other error as a failed lookup to retry, never as "not found," and report any DOIs still unresolved. Count papers with no DOI and DOIs registered outside Crossref separately. If a publisher page blocks the notice text, try an archived copy, an institutional repository or the published abstract, and record any notice you still can't read as unverified. Note who the notice holds responsible, whether a notice was later rescinded, and any public response from the authors. Keep honest-error and failed-replication retractions separate from image or data problems.
 - Verify journal name and year on Crossref or OpenAlex before reporting.
 - If grants are included, collect public awards from NIH RePORTER, the NSF Awards API, USAspending, and grants acknowledged on papers. Link awards to the papers that cite them. Award totals cover the whole grant, not one paper. Mark center and training grants as weak links.
 - Download open-access full text and supplementary data. Start with papers where the person is first or last author.
 - Run a seeded-RNG screen on the source data when rngdetect is available. Most matches are legitimate; drop disclosed simulations, plot jitter, imputation, and similar uses.
-- Check spreadsheets for duplicated rows or columns, fixed offsets or ratios, offset-and-scale copies, repeated segments, identical decimal endings, impossible values, and reported means that can't come from the stated sample size.
+- Check spreadsheets for duplicated rows or columns, fixed offsets or ratios, offset-and-scale copies, repeated segments, identical decimal endings, impossible values, and reported means that can't come from the stated sample size. Check every sheet of a workbook, and compare blocks of values across sheets, especially where the same values carry different condition labels. Before keeping a duplicate, rule out repeated axes, index rows, shared controls, covariates reused across panels, unit conversions and values that are equal by definition.
 - Compare stated sample counts with plotted points and flag unexplained exclusions.
 - Recompute reported statistics from source data. Digitized plot results are approximate. Show the result with and without excluded points.
 - Where a suitable public dataset exists, re-run the comparison and report whether direction and significance agree, with caveats about differences in measurement and cohort.
@@ -45,7 +45,7 @@ Save the answers to a `scope.json` file in the working folder, or restate them i
 Rank by grade, then by how clearly the evidence can be shown.
 
 ## Report
-Write a Markdown or HTML report with a counts-only summary chart, a department breakdown when needed, one evidence card per kept finding, and coverage: people in scope, papers found, papers with usable data, papers checked, and what remains.
+Write a Markdown or HTML report with a counts-only summary chart, a department breakdown when needed, one evidence card per kept finding, and coverage: people in scope, people unmatched, papers found, papers with usable data, papers checked, sources that were unavailable, and what remains.
 
 Each evidence card needs a plain headline, category, impact on the paper's conclusion, figure or source location, exact transformation or reproduction recipe, side-by-side evidence table, number of matching points, possible benign explanations, verification steps performed, and grade.
 

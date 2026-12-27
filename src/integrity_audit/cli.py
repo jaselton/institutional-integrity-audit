@@ -13,7 +13,7 @@ from integrity_audit.demo import run_demo
 from integrity_audit.errors import AuditError
 from integrity_audit.grants import lookup_grants
 from integrity_audit.hygiene import check_works, format_flags
-from integrity_audit.io_util import load_dois, read_json, write_json, write_text
+from integrity_audit.io_util import load_notice_inputs, read_json, write_json, write_text
 from integrity_audit.notices import check_notices
 from integrity_audit.openalex import list_works, resolve_author, resolve_institution
 from integrity_audit.rng import screen, verify_recipe
@@ -96,9 +96,12 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common_network(grants)
     grants.set_defaults(func=cmd_grants)
 
-    sheets = sub.add_parser("sheets", help="Check a spreadsheet for numeric anomalies.")
+    sheets = sub.add_parser(
+        "sheets",
+        help="Check a spreadsheet for numeric anomalies. Workbooks are checked on every sheet unless --sheet is set.",
+    )
     sheets.add_argument("path")
-    sheets.add_argument("--sheet", help="Worksheet name for .xlsx files.")
+    sheets.add_argument("--sheet", help="Check only this worksheet in an .xlsx file. Default: every sheet.")
     sheets.add_argument("--out", help="Write JSON to this path instead of stdout.")
     sheets.set_defaults(func=cmd_sheets)
 
@@ -200,15 +203,24 @@ def cmd_works(args: argparse.Namespace) -> int:
 
 def cmd_notices(args: argparse.Namespace) -> int:
     dois = list(args.doi)
+    no_doi: list = []
     if args.dois_file:
-        dois.extend(load_dois(args.dois_file))
-    if not dois:
+        loaded = load_notice_inputs(args.dois_file)
+        dois.extend(loaded["dois"])
+        no_doi.extend(loaded["no_doi"])
+    if not dois and not no_doi:
         raise AuditError(
             "notices needs --doi or --dois-file.",
             hint="Pass a DOI, or the papers JSON from the audit folder.",
         )
-    result = check_notices(dois, mailto=args.mailto, quiet=args.quiet)
+    result = check_notices(dois, mailto=args.mailto, quiet=args.quiet, no_doi=no_doi)
     write_json(args.out, result)
+    if result.get("unresolved_dois"):
+        print(
+            "Unresolved DOI lookups (failed, not missing): "
+            + ", ".join(result["unresolved_dois"]),
+            file=sys.stderr,
+        )
     return 0
 
 

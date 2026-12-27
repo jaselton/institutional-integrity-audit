@@ -22,6 +22,7 @@
 | Papers found |  |
 | Papers with usable data |  |
 | Papers checked |  |
+| Sources unavailable |  |
 | What remains |  |
 
 ## Summary chart

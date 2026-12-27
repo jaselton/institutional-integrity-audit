@@ -118,9 +118,9 @@ It cannot prove intent, assign responsibility, or show that a paper is clean. A 
 Default years are each person's full publication history, including work from before they joined. Grants are suggested on. Image checks stay off unless the owner turns them on.
 
 ## What it checks
-- Public retraction and correction notices, including Retraction Watch records in Crossref
+- Public retraction and correction notices, including Retraction Watch records in Crossref. Lookups run in batches; a failed lookup is reported as unresolved, not as a missing record
 - NSF and NIH awards, plus grants acknowledged on papers
-- Spreadsheet duplicates, fixed offsets and ratios, offset-and-scale copies, repeated segments, and identical decimal endings
+- Spreadsheet duplicates, fixed offsets and ratios, offset-and-scale copies, repeated segments, and identical decimal endings. A workbook is checked on every sheet, including identical value blocks that appear on different sheets
 - Impossible values, sample-count mismatches, and recomputed p-values
 - External replication against a suitable public dataset, when one exists
 - Seeded-RNG matches, by calling upstream [rngdetect](https://github.com/The-Metascience-Observatory/metascience-observatory-rng-detector)
@@ -205,6 +205,7 @@ integrity-audit works --author A000000000 --year-from 2018 --year-to 2024
 integrity-audit notices --dois-file examples/example-university/papers.json
 integrity-audit grants --pi "Lumen Harbor" --org "Example University"
 integrity-audit sheets examples/example-university/data/offset_scale.csv
+integrity-audit sheets path/to/workbook.xlsx
 integrity-audit stats examples/example-university/data/assay_points.csv --group-col group --value-col value --group-a control --group-b treated --exclude-rows 24,25 --reported-p 0.031
 integrity-audit samples --stated 12 --plotted 10 --excluded 2
 integrity-audit hygiene --works examples/example-university/papers.json --year-from 2018 --year-to 2024 --source example-university-papers
@@ -212,7 +213,7 @@ integrity-audit rng-recipe examples/example-university/data/rng_series.csv --gen
 integrity-audit chart examples/example-university/chart-spec.json --out /tmp/example-university-chart.svg
 ```
 
-`A000000000` is a placeholder. The Example University names and DOIs are fictional. Live `notices` on those DOIs will not find a real record.
+`A000000000` is a placeholder. The Example University names and DOIs are fictional. Live `notices` on those DOIs will not find a real record. `integrity-audit notices` looks up Crossref in batches of 20 DOIs, retries a failed batch, and lists unresolved DOIs separately from records that were not found. `integrity-audit sheets` on an `.xlsx` workbook checks every sheet unless `--sheet` names one.
 
 Copy-paste prompts: [examples/prompts](examples/prompts/), including a grant deep dive, a single-paper deep dive, and a records-request draft.
 

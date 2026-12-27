@@ -13,18 +13,16 @@ REL_NS = {"r": "http://schemas.openxmlformats.org/package/2006/relationships"}
 OFFICE_REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 
 
+def list_xlsx_sheets(path: str | Path) -> list[str]:
+    file_path = Path(path)
+    archive = _open_xlsx(file_path)
+    with archive:
+        return _sheet_names(archive)
+
+
 def read_xlsx(path: str | Path, sheet: str | None = None) -> tuple[list[str], list[list[str]]]:
     file_path = Path(path)
-    if not file_path.exists():
-        raise AuditError(f"file not found: {file_path}", hint="Pass an .xlsx workbook.")
-    try:
-        archive = zipfile.ZipFile(file_path)
-    except zipfile.BadZipFile as exc:
-        raise AuditError(
-            f"{file_path} is not a readable .xlsx file.",
-            hint="Export the sheet as CSV and rerun `integrity-audit sheets`.",
-        ) from exc
-
+    archive = _open_xlsx(file_path)
     with archive:
         shared = _shared_strings(archive)
         sheet_path = _sheet_path(archive, sheet)
@@ -51,6 +49,18 @@ def read_xlsx(path: str | Path, sheet: str | None = None) -> tuple[list[str], li
     return header, body
 
 
+def _open_xlsx(file_path: Path) -> zipfile.ZipFile:
+    if not file_path.exists():
+        raise AuditError(f"file not found: {file_path}", hint="Pass an .xlsx workbook.")
+    try:
+        return zipfile.ZipFile(file_path)
+    except zipfile.BadZipFile as exc:
+        raise AuditError(
+            f"{file_path} is not a readable .xlsx file.",
+            hint="Export the sheet as CSV and rerun `integrity-audit sheets`.",
+        ) from exc
+
+
 def _shared_strings(archive: zipfile.ZipFile) -> list[str]:
     try:
         root = ET.fromstring(archive.read("xl/sharedStrings.xml"))
@@ -61,6 +71,14 @@ def _shared_strings(archive: zipfile.ZipFile) -> list[str]:
         texts = [node.text or "" for node in item.findall(".//m:t", NS)]
         strings.append("".join(texts))
     return strings
+
+
+def _sheet_names(archive: zipfile.ZipFile) -> list[str]:
+    workbook = ET.fromstring(archive.read("xl/workbook.xml"))
+    sheets = workbook.findall("m:sheets/m:sheet", NS)
+    if not sheets:
+        raise AuditError("workbook has no sheets.", hint="Export a sheet as CSV.")
+    return [sheet.get("name") or f"sheet_{index}" for index, sheet in enumerate(sheets, start=1)]
 
 
 def _sheet_path(archive: zipfile.ZipFile, sheet: str | None) -> str:

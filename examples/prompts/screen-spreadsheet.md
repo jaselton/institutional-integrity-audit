@@ -4,6 +4,8 @@
 
 ```
 Screen this spreadsheet for duplicated rows or columns, fixed offsets or ratios, offset-and-scale copies, repeated segments, identical decimal endings, and impossible values.
+If this is a workbook, check every sheet and compare blocks of values across sheets, especially where the same values carry different condition labels.
+Before keeping a duplicate, rule out repeated axes, index rows, shared controls, covariates reused across panels, unit conversions and values equal by definition.
 Recompute every flag from the original file.
 Report candidate numeric anomalies only. Do not claim intent.
 If a recipe is claimed, regenerate it and compare values digit by digit.
