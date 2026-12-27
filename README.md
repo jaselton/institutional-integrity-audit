@@ -1,2 +1,196 @@
-# institutional-integrity-audit
-Audit the published research and grants of an institution, department or professor for verified data anomalies.
+# Institutional integrity audit
+
+Audit the published research and grants of an institution, a department, or a single professor, and report verified data anomalies with the evidence.
+
+This repository is a public workflow for people using Claude Code, Codex, Cursor, or a chat assistant. It combines written audit rules, a small helper CLI, templates, and a fully fictional worked example.
+
+## Who it is for
+- Research-integrity reviewers who want a repeatable, public-source checklist
+- People running an assistant on a local clone
+- Anyone who needs mechanical lookups and spreadsheet checks without handing the whole audit to a black box
+
+The owner chooses the scope. The same checks and the same evidence bar apply to everyone in that scope.
+
+## What it can and cannot show
+It can collect public publication, notice, and grant records; flag candidate numeric anomalies; and organize evidence cards and a private report.
+
+It cannot prove intent, assign responsibility, or show that a paper is clean. A miss is not proof. Digitized plots are approximate. Image matching, if turned on, produces many false alarms.
+
+## Three scopes
+1. **Institution.** Resolve the institution, pull the public staff directory, and group people by department.
+2. **Department.** Resolve the department and its institution, then include all staff or a named subset.
+3. **Professor.** Resolve one person, using the institution when more than one public record matches.
+
+Default years are each person's full publication history, including work from before they joined. Grants are suggested on. Image checks stay off unless the owner turns them on.
+
+## What it checks
+- Public retraction and correction notices, including Retraction Watch records in Crossref
+- NSF and NIH awards, plus grants acknowledged on papers
+- Spreadsheet duplicates, fixed offsets and ratios, offset-and-scale copies, repeated segments, and identical decimal endings
+- Impossible values, sample-count mismatches, and recomputed p-values
+- Seeded-RNG matches, by calling upstream [rngdetect](https://github.com/The-Metascience-Observatory/metascience-observatory-rng-detector)
+- Optional image-pair review, off by default
+
+## Data sources
+- [OpenAlex](https://openalex.org/) for institutions, authors, and works
+- [Crossref](https://www.crossref.org/) for update notices and Retraction Watch records
+- [NSF Awards API](https://www.research.gov/common/webapi/awardapisearch-v1.htm)
+- [NIH RePORTER](https://reporter.nih.gov/)
+- USAspending and grant acknowledgements on papers, looked up during the audit
+- Europe PMC, the PMC open-access set, or [fetchpdf](https://github.com/The-Metascience-Observatory/fetchpdf) for open full text and supplements
+- PubPeer and ORI, read as public notice text
+
+## Workflow
+
+```mermaid
+flowchart TD
+  A[Choose institution, department, or professor] --> B[Save scope.json]
+  B --> C[Resolve people and papers]
+  C --> D[Owner confirms the list]
+  D --> E[Known notices and grants]
+  E --> F[Numeric checks on open data]
+  F --> G{Owner asked for image checks?}
+  G -->|No| H[Grade reproduced findings]
+  G -->|Yes| I[Side-by-side image candidates]
+  I --> H
+  H --> J[Evidence cards and private report]
+  J --> K{Owner approves sharing?}
+  K -->|No| L[Keep the report local]
+  K -->|Yes| M[Share only what the owner approved]
+```
+
+1. Answer the onboarding questions and save `scope.json`.
+2. Resolve people, confirm affiliations, and build a DOI-keyed paper list.
+3. Confirm the list before the audit starts.
+4. Look up notices and grants.
+5. Check open source data. Recompute every flag.
+6. Grade kept findings and write evidence cards.
+7. Write a Markdown or HTML report. Share nothing without approval.
+
+## Output
+A working folder typically contains:
+- `scope.json`
+- paper and grant lists
+- hygiene flags and data notes
+- one evidence card per kept finding
+- a counts-only summary chart
+- `report.md` or `report.html`
+
+The fictional Harborview example shows a filled-in version of each file. See [examples/harborview](examples/harborview/).
+
+## How findings are graded
+- **Strong:** reproduced exactly, not disclosed, and feeds a main result.
+- **Moderate:** reproduced, but minor or partly explained.
+- **Weak:** a single statistical signal or an unresolved disclosure.
+- **Drop:** benign, disclosed, or not reproduced.
+
+Rank by grade, then by how clearly the evidence can be shown.
+
+## Responsible use
+- Public sources only. Never invent or estimate a finding.
+- Describe what the data shows, such as "numeric anomaly" or "candidate duplication". Don't call it fraud or misconduct, and don't claim intent, unless an official finding says so.
+- Don't name anyone as responsible unless a source does. Being a co-author is not responsibility.
+- Don't collect personal details or filter people by political views or personal characteristics.
+- Nothing is posted, filed or sent to authors, journals, institutions or the press without the owner's approval.
+- Work in batches that save progress, and delete large temporary indexes afterward.
+
+## Limitations
+- Only public records and open data can be checked.
+- Name matching can fail. Unmatched people stay unmatched.
+- RNG seeds and generators outside the rngdetect index are missed.
+- Rounded, mixed, or edited values can slip through.
+- Sample-count and statistic checks depend on the paper stating n and providing usable values.
+- Bibliographic details must be verified on Crossref or OpenAlex before reporting.
+
+## Quick start
+
+### Install
+
+```bash
+git clone https://github.com/jaselton/institutional-integrity-audit.git
+cd institutional-integrity-audit
+python3 -m pip install -e .
+integrity-audit --help
+integrity-audit demo
+```
+
+If the script is not on PATH, use `python3 -m integrity_audit`. The demo is offline and uses fictional Harborview data.
+
+Optional: `export INTEGRITY_AUDIT_MAILTO=you@example.org`
+
+### Claude Code
+Open the clone. Claude Code reads `CLAUDE.md` and `.claude/skills/research-integrity-audit/SKILL.md`. Ask it to start the research integrity audit.
+
+### Codex
+Open the clone. Codex reads `AGENTS.md` and `.agents/skills/research-integrity-audit/SKILL.md`. Ask it to start the research integrity audit.
+
+### Cursor
+Open the clone. Cursor reads `AGENTS.md` and the project skills under `.cursor/skills/` and `.agents/skills/`. Ask it to start the research integrity audit.
+
+### Chat assistant
+Paste [CHAT_PROMPT.md](CHAT_PROMPT.md). If the assistant can read files, also give it this repository.
+
+Full onboarding, including sample conversations for all three scopes: [docs/getting-started.md](docs/getting-started.md).
+
+## Common commands
+
+```bash
+integrity-audit resolve author "Lumen Harbor"
+integrity-audit works --author A000000000 --year-from 2018 --year-to 2024
+integrity-audit notices --dois-file examples/harborview/papers.json
+integrity-audit grants --pi "Lumen Harbor" --org "Harborview Polytechnic Institute"
+integrity-audit sheets examples/harborview/data/offset_scale.csv
+integrity-audit stats examples/harborview/data/assay_points.csv --group-col group --value-col value --group-a control --group-b treated --exclude-rows 24,25 --reported-p 0.031
+integrity-audit samples --stated 12 --plotted 10 --excluded 2
+integrity-audit hygiene --works examples/harborview/papers.json --year-from 2018 --year-to 2024 --source harborview-papers
+integrity-audit rng-recipe examples/harborview/data/rng_series.csv --generator python --seed 123 --loc 10 --scale 2 --decimals 4
+integrity-audit chart examples/harborview/chart-spec.json --out /tmp/harborview-chart.svg
+```
+
+`A000000000` is a placeholder. The Harborview names and DOIs are fictional. Live `notices` on those DOIs will not find a real record.
+
+Copy-paste prompts: [examples/prompts](examples/prompts/).
+
+## Repository layout
+
+```
+AGENTS.md, CLAUDE.md, CHAT_PROMPT.md
+skills/ and .claude|.agents|.cursor/skills/
+docs/                  audit rules, onboarding, chart, RNG, hygiene
+src/integrity_audit/   helper CLI
+templates/             scope, evidence card, report
+examples/              fictional Harborview worked example
+tests/                 offline tests
+```
+
+## Troubleshooting
+See [docs/troubleshooting.md](docs/troubleshooting.md).
+
+## FAQ
+
+**Does a flag mean misconduct?**  
+No. A flag is a candidate numeric anomaly or candidate duplication until it is recomputed and graded.
+
+**Are image checks on by default?**  
+No. They produce many false alarms and run only if the owner asks.
+
+**Can I publish the report?**  
+Only after the owner approves. The default is a private local report.
+
+**Does the CLI include rngdetect?**  
+No. It calls the upstream tool and credits it. The offline demo uses a recipe check instead.
+
+**Are the example people real?**  
+No. Harborview Polytechnic Institute and its professors are fictional.
+
+## Related work
+See [docs/related-work.md](docs/related-work.md).
+
+## License
+MIT. See [LICENSE](LICENSE). rngdetect remains Apache-2.0 and is not vendored here.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```

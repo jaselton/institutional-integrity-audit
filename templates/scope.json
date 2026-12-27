@@ -1,0 +1,12 @@
+{
+  "kind": "professor",
+  "institution": "",
+  "department": "",
+  "people": [],
+  "year_from": null,
+  "year_to": null,
+  "include_grants": true,
+  "image_checks": false,
+  "confirmed": false,
+  "notes": "Save onboarding answers here. Do not start the audit until the owner confirms the resolved people and paper count."
+}

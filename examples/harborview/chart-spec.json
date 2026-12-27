@@ -1,0 +1,16 @@
+{
+  "label": "FICTIONAL EXAMPLE DATA",
+  "title": "Four fictional papers keep a numeric anomaly after review",
+  "subtitle": "Harborview Polytechnic Institute, 2018-2024. Counts of papers, not people.",
+  "calculated": true,
+  "bars": [
+    {"label": "People in scope", "value": 3},
+    {"label": "Papers found", "value": 7},
+    {"label": "Papers with usable data", "value": 6},
+    {"label": "Papers checked", "value": 6},
+    {"label": "Kept findings", "value": 4},
+    {"label": "Dropped as benign", "value": 1},
+    {"label": "Image checks", "value": null, "missing": true}
+  ],
+  "footer": "Source: synthetic Harborview example files. Pull date: 2026-12-27. Gaps: image checks were off; 2018 has no papers and is left blank in the year table."
+}

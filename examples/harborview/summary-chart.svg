@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="64" y="88" font-family="Georgia, serif" font-size="32" font-weight="700" fill="#1b1f24">Four fictional papers keep a numeric anomaly after review</text>
+<text x="64" y="132" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">Harborview Polytechnic Institute, 2018-2024. Counts of papers, not people.</text>
+<text x="64" y="164" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#6b7280">calculated</text>
+<text x="64" y="244" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">People in scope</text>
+<line x1="360" y1="256" x2="1000" y2="256" stroke="#e5e7eb" stroke-width="1"/>
+<rect x="360" y="220" width="274.3" height="36" fill="#1f4e79" stroke="#1f4e79" stroke-width="2"/>
+<text x="646.3" y="244" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">3</text>
+<text x="64" y="302" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">Papers found</text>
+<line x1="360" y1="314" x2="1000" y2="314" stroke="#e5e7eb" stroke-width="1"/>
+<rect x="360" y="278" width="640.0" height="36" fill="#1f4e79" stroke="#1f4e79" stroke-width="2"/>
+<text x="1012.0" y="302" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">7</text>
+<text x="64" y="360" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">Papers with usable data</text>
+<line x1="360" y1="372" x2="1000" y2="372" stroke="#e5e7eb" stroke-width="1"/>
+<rect x="360" y="336" width="548.6" height="36" fill="#1f4e79" stroke="#1f4e79" stroke-width="2"/>
+<text x="920.6" y="360" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">6</text>
+<text x="64" y="418" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">Papers checked</text>
+<line x1="360" y1="430" x2="1000" y2="430" stroke="#e5e7eb" stroke-width="1"/>
+<rect x="360" y="394" width="548.6" height="36" fill="#1f4e79" stroke="#1f4e79" stroke-width="2"/>
+<text x="920.6" y="418" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">6</text>
+<text x="64" y="476" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">Kept findings</text>
+<line x1="360" y1="488" x2="1000" y2="488" stroke="#e5e7eb" stroke-width="1"/>
+<rect x="360" y="452" width="365.7" height="36" fill="#1f4e79" stroke="#1f4e79" stroke-width="2"/>
+<text x="737.7" y="476" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">4</text>
+<text x="64" y="534" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">Dropped as benign</text>
+<line x1="360" y1="546" x2="1000" y2="546" stroke="#e5e7eb" stroke-width="1"/>
+<rect x="360" y="510" width="91.4" height="36" fill="#1f4e79" stroke="#1f4e79" stroke-width="2"/>
+<text x="463.4" y="534" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">1</text>
+<text x="64" y="592" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1b1f24">Image checks</text>
+<line x1="360" y1="604" x2="1000" y2="604" stroke="#e5e7eb" stroke-width="1"/>
+<text x="360" y="592" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#6b7280">not tracked</text>
+<text x="64" y="1278" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#6b7280">Source: synthetic Harborview example files. Pull date: 2026-12-27. Gaps: image checks were off; 2018 has no papers and is left blank in the year table.</text>
+</svg>

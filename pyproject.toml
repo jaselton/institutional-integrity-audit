@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "integrity-audit"
+version = "0.1.0"
+description = "Helper CLI and agent instructions for auditing published research and grants from public sources."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Institutional Integrity Audit contributors" }]
+keywords = ["research-integrity", "openalex", "crossref", "audit"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = []
+
+[project.scripts]
+integrity-audit = "integrity_audit.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/jaselton/institutional-integrity-audit"
+rngdetect = "https://github.com/The-Metascience-Observatory/metascience-observatory-rng-detector"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+integrity_audit = ["py.typed"]
