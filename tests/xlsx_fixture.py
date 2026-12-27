@@ -7,25 +7,47 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 
-def write_xlsx(path: str | Path, sheets: dict[str, list[list[str]]]) -> Path:
+def write_xlsx(
+    path: str | Path,
+    sheets: dict[str, list[list[str]]],
+    *,
+    row_numbers: dict[str, list[int]] | None = None,
+    chart_sheets: set[str] | None = None,
+) -> Path:
     file_path = Path(path)
     names = list(sheets)
+    chart_sheets = chart_sheets or set()
     with zipfile.ZipFile(file_path, "w") as archive:
-        archive.writestr("[Content_Types].xml", _content_types(len(names)))
+        archive.writestr("[Content_Types].xml", _content_types(names, chart_sheets))
         archive.writestr("_rels/.rels", _root_rels())
         archive.writestr("xl/workbook.xml", _workbook(names))
-        archive.writestr("xl/_rels/workbook.xml.rels", _workbook_rels(len(names)))
+        archive.writestr("xl/_rels/workbook.xml.rels", _workbook_rels(names, chart_sheets))
         for index, name in enumerate(names, start=1):
-            archive.writestr(f"xl/worksheets/sheet{index}.xml", _sheet(sheets[name]))
+            if name in chart_sheets:
+                archive.writestr(
+                    f"xl/chartsheets/sheet{index}.xml",
+                    '<?xml version="1.0" encoding="UTF-8"?><chartsheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"/>',
+                )
+            else:
+                numbers = None if row_numbers is None else row_numbers.get(name)
+                archive.writestr(f"xl/worksheets/sheet{index}.xml", _sheet(sheets[name], numbers))
     return file_path
 
 
-def _content_types(sheet_count: int) -> str:
-    overrides = "\n".join(
-        f'<Override PartName="/xl/worksheets/sheet{index}.xml" '
-        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
-        for index in range(1, sheet_count + 1)
-    )
+def _content_types(names: list[str], chart_sheets: set[str]) -> str:
+    overrides = []
+    for index, name in enumerate(names, start=1):
+        if name in chart_sheets:
+            overrides.append(
+                f'<Override PartName="/xl/chartsheets/sheet{index}.xml" '
+                'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.chartsheet+xml"/>'
+            )
+        else:
+            overrides.append(
+                f'<Override PartName="/xl/worksheets/sheet{index}.xml" '
+                'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            )
+    overrides = "\n".join(overrides)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'
         '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
@@ -61,13 +83,22 @@ def _workbook(names: list[str]) -> str:
     )
 
 
-def _workbook_rels(sheet_count: int) -> str:
-    rels = "".join(
-        f'<Relationship Id="rId{index}" '
-        'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
-        f'Target="worksheets/sheet{index}.xml"/>'
-        for index in range(1, sheet_count + 1)
-    )
+def _workbook_rels(names: list[str], chart_sheets: set[str]) -> str:
+    parts = []
+    for index, name in enumerate(names, start=1):
+        if name in chart_sheets:
+            parts.append(
+                f'<Relationship Id="rId{index}" '
+                'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chartsheet" '
+                f'Target="chartsheets/sheet{index}.xml"/>'
+            )
+        else:
+            parts.append(
+                f'<Relationship Id="rId{index}" '
+                'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
+                f'Target="worksheets/sheet{index}.xml"/>'
+            )
+    rels = "".join(parts)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'
         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
@@ -75,11 +106,14 @@ def _workbook_rels(sheet_count: int) -> str:
     )
 
 
-def _sheet(rows: list[list[str]]) -> str:
+def _sheet(rows: list[list[str]], row_numbers: list[int] | None = None) -> str:
     xml_rows = []
-    for row_index, row in enumerate(rows, start=1):
+    for offset, row in enumerate(rows):
+        row_index = row_numbers[offset] if row_numbers else offset + 1
         cells = []
         for col_index, value in enumerate(row):
+            if value == "":
+                continue
             ref = f"{_col_letter(col_index)}{row_index}"
             cells.append(
                 f'<c r="{ref}" t="inlineStr"><is><t>{escape(str(value))}</t></is></c>'

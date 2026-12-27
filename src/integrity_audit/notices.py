@@ -45,6 +45,7 @@ def check_notices(
     lookup_failed = 0
     not_in_crossref = 0
     outside_crossref = 0
+    agency_lookup_failed = 0
     unresolved: list[str] = []
     papers_without_doi = list(no_doi or [])
     for doi in clean:
@@ -70,6 +71,8 @@ def check_notices(
             agency = (cr.get("registration_agency") or "").lower()
             if agency and agency != "crossref":
                 outside_crossref += 1
+            if cr.get("agency_lookup_status") == "failed":
+                agency_lookup_failed += 1
         papers.append(
             {
                 "doi": doi,
@@ -82,6 +85,7 @@ def check_notices(
                 "crossref_status": crossref_status,
                 "crossref_error": cr.get("error"),
                 "registration_agency": cr.get("registration_agency"),
+                "agency_lookup_status": cr.get("agency_lookup_status"),
                 "is_retracted": is_retracted,
                 "has_correction": has_correction,
                 "updates": updates,
@@ -107,6 +111,7 @@ def check_notices(
         "unresolved_dois": unresolved,
         "not_in_crossref": not_in_crossref,
         "outside_crossref": outside_crossref,
+        "agency_lookup_failed": agency_lookup_failed,
         "no_doi": len(papers_without_doi),
         "papers_without_doi": papers_without_doi,
         "papers": papers,

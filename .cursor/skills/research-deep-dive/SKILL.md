@@ -40,7 +40,7 @@ Check spreadsheets and tables with `integrity-audit sheets path/to/table.csv` fo
 - a later segment copied from an earlier segment;
 - identical decimal endings across supposedly independent values;
 - impossible values, and reported means that can't come from the stated sample size.
-For a workbook, run `integrity-audit sheets path/to/workbook.xlsx` so every sheet is checked. Rule out repeated axes, index rows, shared controls, covariates reused across panels, unit conversions and values that are equal by definition. Recompute every flag from the original file before keeping it, and record the exact transformation that reproduces it.
+For a workbook, run `integrity-audit sheets path/to/workbook.xlsx` so every worksheet is checked, including horizontal runs and row 1. The command reports real cell references and nearby labels, and lists empty or chart sheets that were skipped. Rule out repeated axes, index rows, shared controls, covariates reused across panels, unit conversions and values that are equal by definition. Recompute every flag from the original file before keeping it, and record the exact transformation that reproduces it.
 
 ## 7. Seeded-RNG screen
 - Run the seeded-RNG screen in `docs/rng.md` on the source data, then tables and figures. Use `integrity-audit rng path/to/source-data --margin-bits auto`.

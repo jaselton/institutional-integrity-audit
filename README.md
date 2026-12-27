@@ -213,7 +213,7 @@ integrity-audit rng-recipe examples/example-university/data/rng_series.csv --gen
 integrity-audit chart examples/example-university/chart-spec.json --out /tmp/example-university-chart.svg
 ```
 
-`A000000000` is a placeholder. The Example University names and DOIs are fictional. Live `notices` on those DOIs will not find a real record. `integrity-audit notices` looks up Crossref in batches of 20 DOIs, retries a failed batch, and lists unresolved DOIs separately from records that were not found. `integrity-audit sheets` on an `.xlsx` workbook checks every sheet unless `--sheet` names one.
+`A000000000` is a placeholder. The Example University names and DOIs are fictional. Live `notices` on those DOIs will not find a real record. `integrity-audit notices` looks up Crossref in batches of 20 DOIs, retries a failed batch, and lists unresolved DOIs separately from records that were not found. `integrity-audit sheets` on an `.xlsx` workbook checks every worksheet unless `--sheet` names one. It reports identical row or column blocks with real cell references and nearby labels, and lists empty or chart sheets that were skipped.
 
 Copy-paste prompts: [examples/prompts](examples/prompts/), including a grant deep dive, a single-paper deep dive, and a records-request draft.
 

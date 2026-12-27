@@ -37,6 +37,7 @@ def lookup_updates(
     found: dict[str, dict[str, Any]] = {}
     clean = [doi for doi in (normalize_doi(d) for d in dois) if doi]
     email = contact_email(mailto)
+    agency_cache: dict[str, tuple[str | None, str]] = {}
     for start in range(0, len(clean), batch_size):
         chunk = clean[start : start + batch_size]
         progress(
@@ -78,7 +79,12 @@ def lookup_updates(
         for doi in chunk:
             if doi in found:
                 continue
-            agency, agency_status = _lookup_agency(doi, fetch=fetch, mailto=mailto)
+            agency, agency_status = _lookup_agency(
+                doi,
+                fetch=fetch,
+                mailto=mailto,
+                cache=agency_cache,
+            )
             found[doi] = {
                 "doi": doi,
                 "found": False,
@@ -94,7 +100,9 @@ def lookup_updates(
 def _fetch_with_retry(fetch: Fetcher, url: str, *, mailto: str | None) -> Any:
     try:
         return fetch(url, mailto=mailto)
-    except AuditError:
+    except AuditError as exc:
+        if _is_not_found(exc):
+            raise
         return fetch(url, mailto=mailto)
 
 
@@ -103,18 +111,40 @@ def _lookup_agency(
     *,
     fetch: Fetcher,
     mailto: str | None,
+    cache: dict[str, tuple[str | None, str]],
 ) -> tuple[str | None, str]:
+    prefix = doi.split("/", 1)[0]
+    if prefix in cache:
+        return cache[prefix]
     url = f"{CROSSREF}/{doi}/agency"
     try:
-        data = _fetch_with_retry(fetch, url, mailto=mailto)
-    except AuditError:
-        return None, "failed"
+        data = fetch(url, mailto=mailto)
+    except AuditError as exc:
+        if _is_not_found(exc):
+            result = (None, "not_found")
+            cache[prefix] = result
+            return result
+        try:
+            data = fetch(url, mailto=mailto)
+        except AuditError as retry_exc:
+            if _is_not_found(retry_exc):
+                result = (None, "not_found")
+                cache[prefix] = result
+                return result
+            return None, "failed"
     message = (data or {}).get("message") or {}
     agency = message.get("agency") or {}
     agency_id = agency.get("id") if isinstance(agency, dict) else None
     if agency_id:
-        return str(agency_id).lower(), "found"
-    return None, "not_found"
+        result = (str(agency_id).lower(), "found")
+    else:
+        result = (None, "not_found")
+    cache[prefix] = result
+    return result
+
+
+def _is_not_found(exc: AuditError) -> bool:
+    return exc.message.startswith("HTTP 404 ")
 
 
 def _simplify_crossref(item: dict[str, Any]) -> dict[str, Any]:

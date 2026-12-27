@@ -1,5 +1,6 @@
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from urllib.parse import unquote
@@ -12,14 +13,22 @@ from tests.xlsx_fixture import write_xlsx
 
 FOUND = "10.5555/example.university.fictional.001"
 MISSING = "10.5555/example.university.fictional.099"
-OUTSIDE = "10.5555/example.university.fictional.datacite"
+OUTSIDE = "10.9999/example.university.fictional.datacite"
 
 
 class NoticeFetch:
-    def __init__(self, *, fail_crossref: bool = False, fail_openalex: bool = False):
+    def __init__(
+        self,
+        *,
+        fail_crossref: bool = False,
+        fail_openalex: bool = False,
+        fail_agency: bool = False,
+    ):
         self.fail_crossref = fail_crossref
         self.fail_openalex = fail_openalex
+        self.fail_agency = fail_agency
         self.crossref_calls = 0
+        self.agency_calls = 0
         self.batch_sizes: list[int] = []
 
     def __call__(self, url, method="GET", payload=None, mailto=None, **kwargs):
@@ -29,7 +38,10 @@ class NoticeFetch:
                 raise AuditError("HTTP 429 from api.openalex.org: rate limited")
             return {"results": []}
         if url.endswith("/agency"):
+            self.agency_calls += 1
             doi = url.rsplit("/works/", 1)[-1].rsplit("/agency", 1)[0]
+            if self.fail_agency:
+                raise AuditError("HTTP 503 from api.crossref.org: unavailable")
             if doi == OUTSIDE:
                 return {"message": {"agency": {"id": "datacite"}}}
             raise AuditError("HTTP 404 from api.crossref.org: not found")
@@ -90,6 +102,19 @@ class NoticeLookupTests(unittest.TestCase):
         self.assertEqual(fetch.batch_sizes[0], 20)
         self.assertEqual(fetch.batch_sizes[1], 5)
 
+    def test_agency_lookup_is_cached_by_prefix_and_404_is_not_retried(self):
+        fetch = NoticeFetch()
+        missing = [f"10.5555/example.university.fictional.miss{index}" for index in range(8)]
+        lookup_updates(missing, fetch=fetch, quiet=True)
+        self.assertEqual(fetch.agency_calls, 1)
+
+    def test_agency_lookup_failure_is_reported(self):
+        fetch = NoticeFetch(fail_agency=True)
+        result = check_notices([MISSING], fetch=fetch, quiet=True)
+        self.assertEqual(result["papers"][0]["agency_lookup_status"], "failed")
+        self.assertEqual(result["agency_lookup_failed"], 1)
+        self.assertGreaterEqual(fetch.agency_calls, 2)
+
 
 class WorkbookSheetTests(unittest.TestCase):
     def test_identical_blocks_across_sheets_report_locations_and_labels(self):
@@ -123,9 +148,12 @@ class WorkbookSheetTests(unittest.TestCase):
             locations = flag["details"]["locations"]
             sheets = {item["sheet"] for item in locations}
             self.assertEqual(sheets, {"control", "treated"})
-            labels = [label for item in locations for label in item["nearby_labels"]]
-            self.assertTrue(any("control" in label for label in labels))
-            self.assertTrue(any("treated" in label for label in labels))
+            refs = {item["ref"] for item in locations}
+            self.assertTrue(any(ref.startswith("C") for ref in refs))
+            labels = [item["nearby_labels"] for item in locations]
+            self.assertTrue(any(label.get("row_label") == "control" for label in labels))
+            self.assertTrue(any(label.get("row_label") == "treated" for label in labels))
+            self.assertTrue(any(label.get("column_label") == "reading" for label in labels))
             self.assertIn("repeated axes", result["review_before_keeping"])
 
     def test_sheet_flag_limits_check_to_one_worksheet(self):
@@ -176,6 +204,117 @@ class WorkbookSheetTests(unittest.TestCase):
             loaded = load_notice_inputs(path)
             self.assertEqual(loaded["dois"], [FOUND])
             self.assertEqual(len(loaded["no_doi"]), 1)
+
+    def test_horizontal_block_under_a_different_label(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(
+                Path(tmp) / "fictional-horizontal.xlsx",
+                {
+                    "control": [
+                        ["Assay block"],
+                        ["control", "1.11", "2.22", "3.33", "4.44", "5.55", "6.66"],
+                    ],
+                    "treated": [
+                        ["Assay block"],
+                        ["treated", "1.11", "2.22", "3.33", "4.44", "5.55", "6.66"],
+                    ],
+                },
+            )
+            result = check_spreadsheet(path)
+            flag = next(
+                item for item in result["flags"] if item["check"] == "cross_sheet_identical_block"
+            )
+            refs = {item["ref"] for item in flag["details"]["locations"]}
+            self.assertIn("B2:G2", refs)
+            labels = [item["nearby_labels"] for item in flag["details"]["locations"]]
+            self.assertTrue(any(label.get("row_label") == "control" for label in labels))
+            self.assertTrue(any(label.get("row_label") == "treated" for label in labels))
+            self.assertTrue(any(label.get("section_heading") == "Assay block" for label in labels))
+
+    def test_empty_and_chart_sheets_are_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(
+                Path(tmp) / "fictional-skipped.xlsx",
+                {
+                    "blank": [],
+                    "chart": [],
+                    "readings": [
+                        ["condition", "reading"],
+                        ["control", "1.11"],
+                        ["control", "2.22"],
+                        ["control", "3.33"],
+                        ["control", "4.44"],
+                        ["control", "5.55"],
+                    ],
+                },
+                chart_sheets={"chart"},
+            )
+            result = check_spreadsheet(path)
+            self.assertEqual(result["sheets_checked"], ["readings"])
+            skipped = {item["sheet"] for item in result["sheets_skipped"]}
+            self.assertEqual(skipped, {"blank", "chart"})
+
+    def test_omitted_blank_rows_keep_real_cell_references(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(
+                Path(tmp) / "fictional-gap.xlsx",
+                {
+                    "left": [
+                        ["reading"],
+                        ["1.11"],
+                        ["2.22"],
+                        ["3.33"],
+                        ["4.44"],
+                        ["5.55"],
+                    ],
+                    "right": [
+                        ["reading"],
+                        ["1.11"],
+                        ["2.22"],
+                        ["3.33"],
+                        ["4.44"],
+                        ["5.55"],
+                    ],
+                },
+                row_numbers={
+                    "left": [1, 11, 12, 13, 14, 15],
+                    "right": [1, 11, 12, 13, 14, 15],
+                },
+            )
+            result = check_spreadsheet(path)
+            flag = next(
+                item for item in result["flags"] if item["check"] == "cross_sheet_identical_block"
+            )
+            refs = {item["ref"] for item in flag["details"]["locations"]}
+            self.assertIn("A11:A15", refs)
+
+    def test_low_information_runs_are_not_flagged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(
+                Path(tmp) / "fictional-zeros.xlsx",
+                {
+                    "left": [["0", "0", "0", "0", "0", "0"]],
+                    "right": [["0", "0", "0", "0", "0", "0"]],
+                },
+            )
+            result = check_spreadsheet(path)
+            checks = {flag["check"] for flag in result["flags"]}
+            self.assertNotIn("cross_sheet_identical_block", checks)
+
+    def test_reasonably_sized_workbook_finishes_quickly(self):
+        sheets = {}
+        for sheet_index, name in enumerate(("alpha", "beta", "gamma")):
+            rows = []
+            for row in range(2000):
+                rows.append([f"{(sheet_index + 1) * 100000 + row * 20 + col + 0.123:.3f}" for col in range(20)])
+            sheets[name] = rows
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(Path(tmp) / "fictional-large.xlsx", sheets)
+            started = time.perf_counter()
+            result = check_spreadsheet(path)
+            elapsed = time.perf_counter() - started
+        self.assertEqual(result["sheets_checked"], ["alpha", "beta", "gamma"])
+        self.assertLess(elapsed, 8.0)
 
 
 if __name__ == "__main__":
