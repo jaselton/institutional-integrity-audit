@@ -21,18 +21,47 @@ On Windows, activate the environment with `.venv\Scripts\activate`. If `integrit
 Optional: `export INTEGRITY_AUDIT_MAILTO=you@example.org`
 
 ### Claude Code
-Open the clone. Claude Code reads `CLAUDE.md` and `.claude/skills/research-integrity-audit/SKILL.md`. Ask it to start the research integrity audit.
+Open the clone. Claude Code reads `CLAUDE.md` and the project skills under `.claude/skills/`. Ask it to start the research integrity audit, a grant deep dive, a research deep dive, or a records-request draft.
 
 ### Codex
-Open the clone. Codex reads `AGENTS.md` and `.agents/skills/research-integrity-audit/SKILL.md`. Ask it to start the research integrity audit.
+Open the clone. Codex reads `AGENTS.md` and the project skills under `.agents/skills/`. Ask it to start the research integrity audit, a grant deep dive, a research deep dive, or a records-request draft.
 
 ### Cursor
-Open the clone. Cursor reads `AGENTS.md` and the project skills under `.cursor/skills/` and `.agents/skills/`. Ask it to start the research integrity audit.
+Open the clone. Cursor reads `AGENTS.md` and the project skills under `.cursor/skills/` and `.agents/skills/`. Ask it to start the research integrity audit, a grant deep dive, a research deep dive, or a records-request draft.
 
 ### Chat assistant
 Paste [CHAT_PROMPT.md](CHAT_PROMPT.md). If the assistant can read files, also give it this repository.
 
 Full onboarding, including sample conversations for all three scopes: [docs/getting-started.md](docs/getting-started.md).
+
+## Skills
+
+The same skill files live in `skills/`, `.claude/skills/`, `.cursor/skills/` and `.agents/skills/`.
+
+| Skill | When to use it |
+| --- | --- |
+| [research-integrity-audit](skills/research-integrity-audit/SKILL.md) | Audit an institution, a department, or a professor for verified data anomalies. |
+| [grant-deep-dive](skills/grant-deep-dive/SKILL.md) | Review one grant or one researcher's grant portfolio, including papers that cite each award. |
+| [research-deep-dive](skills/research-deep-dive/SKILL.md) | Review one paper or one researcher's body of work, with an evidence card for each verified finding. |
+| [records-request-emails](skills/records-request-emails/SKILL.md) | Turn an open research or grant audit gap into a narrow records-request email draft. |
+| [integrity-quick-screen](skills/integrity-quick-screen/SKILL.md) | Run a fast public-records screen of an entity, contractor, provider, nonprofit or address. |
+| [integrity-deep-investigation](skills/integrity-deep-investigation/SKILL.md) | Screen a public spending, procurement, grant, billing or disbursement table and build an evidence package. |
+| [integrity-foia-memo](skills/integrity-foia-memo/SKILL.md) | Map statistical flags or public-records gaps to a targeted records request, or package an evidence memo. |
+| [integrity-federal-foia](skills/integrity-federal-foia/SKILL.md) | Draft, track, review, or appeal a U.S. federal FOIA request. |
+| [integrity-state-pir](skills/integrity-state-pir/SKILL.md) | Draft a request to a state or local government body under that state's public-records law. |
+| [integrity-records-request](skills/integrity-records-request/SKILL.md) | Draft an informal copy request to a clerk, court, recorder, archives, library or similar office. |
+
+The seeded-RNG screen is in [docs/rng.md](docs/rng.md). Data hygiene checks are in [docs/hygiene.md](docs/hygiene.md). House-style charts are in [docs/chart.md](docs/chart.md).
+
+## Grant deep dives, research deep dives, and records-request drafts
+
+Use [grant-deep-dive](skills/grant-deep-dive/SKILL.md) for one award or one researcher's portfolio. Collect NIH, NSF and USAspending records, resolve them to core projects, map citing papers, and list the unpublished records that could fill remaining gaps.
+
+Use [research-deep-dive](skills/research-deep-dive/SKILL.md) for one paper or one researcher's body of work. Apply the audit checks in more depth, write an evidence card for each kept finding, and name the helper CLI command when a check is mechanical.
+
+Use [records-request-emails](skills/records-request-emails/SKILL.md) to turn one open gap into a narrow draft. Route federal, state, and informal requests to the matching integrity-* skill. Records requests are drafts only. The owner approves the exact text, recipient and any fees before anything is sent.
+
+The integrity-* skills come from [public-integrity-investigator](https://github.com/jaselton/public-integrity-investigator). The deep investigation uses that repository's screening engine.
 
 ## Sample onboarding exchange
 
@@ -142,7 +171,7 @@ A working folder typically contains:
 - a counts-only summary chart
 - `report.md` or `report.html`
 
-The fictional Example University example shows a filled-in version of each file. See [examples/example-university](examples/example-university/).
+The fictional Example University example shows a filled-in version of each file, plus a fictional grant deep-dive summary and a fictional records-request email draft. See [examples/example-university](examples/example-university/).
 
 ## How findings are graded
 - **Strong:** reproduced exactly, not disclosed, and feeds a main result.
@@ -185,7 +214,7 @@ integrity-audit chart examples/example-university/chart-spec.json --out /tmp/exa
 
 `A000000000` is a placeholder. The Example University names and DOIs are fictional. Live `notices` on those DOIs will not find a real record.
 
-Copy-paste prompts: [examples/prompts](examples/prompts/).
+Copy-paste prompts: [examples/prompts](examples/prompts/), including a grant deep dive, a single-paper deep dive, and a records-request draft.
 
 ## Repository layout
 
@@ -220,7 +249,9 @@ No. It calls the upstream tool and credits it. The offline demo uses a recipe ch
 No. Example University and its professors are fictional.
 
 ## Related work
-This project is independent. It does not copy images, text, or findings from these public projects:
+The integrity-* skills and the screening engine used by integrity-deep-investigation come from [public-integrity-investigator](https://github.com/jaselton/public-integrity-investigator).
+
+This project does not copy images, text, or findings from these public projects:
 
 - [audit.science](https://audit.science/) rechecks images, data, and calculations.
 - [Blacklight: papers that report RNG data](https://blacklight.science/posts/papers-report-rng-data/) shows seeded-RNG matches with reported versus regenerated values.

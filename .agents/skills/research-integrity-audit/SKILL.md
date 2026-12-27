@@ -17,6 +17,21 @@ Read and follow these files from the repository root:
 - `docs/chart.md`
 - `docs/image-checks.md`
 
+## Related skills
+Use a narrower skill when the owner asks for one of these:
+
+- Grant deep dive of one award or one researcher's portfolio: `skills/grant-deep-dive/SKILL.md`
+- Deep review of one paper or one researcher's body of work: `skills/research-deep-dive/SKILL.md`
+- Narrow records-request email draft from an open audit gap: `skills/records-request-emails/SKILL.md`
+- Fast public-records screen of an entity: `skills/integrity-quick-screen/SKILL.md`
+- Full public-records investigation of a spending or billing table: `skills/integrity-deep-investigation/SKILL.md`
+- Records-request memo and routing: `skills/integrity-foia-memo/SKILL.md`
+- Federal FOIA draft: `skills/integrity-federal-foia/SKILL.md`
+- State or local public-records draft: `skills/integrity-state-pir/SKILL.md`
+- Informal clerk, court, archives, or library copy request: `skills/integrity-records-request/SKILL.md`
+
+The integrity-* skills come from https://github.com/jaselton/public-integrity-investigator. Records requests stay drafts until the owner approves the exact text, recipient and fees.
+
 ## Onboarding
 Ask one question at a time. Save answers to `scope.json` in the working folder. Confirm the resolved people and paper count before starting. Image checks stay off unless the owner turns them on. Results stay private until the owner approves sharing.
 
