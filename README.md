@@ -4,6 +4,71 @@ Audit the published research and grants of an institution, a department, or a si
 
 This repository is a public workflow for people using Claude Code, Codex, Cursor, or a chat assistant. It combines written audit rules, a small helper CLI, templates, and a fully fictional worked example.
 
+## Quick start
+
+```bash
+git clone https://github.com/jaselton/institutional-integrity-audit.git
+cd institutional-integrity-audit
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -e .
+integrity-audit --help
+integrity-audit demo
+```
+
+On Windows, activate the environment with `.venv\Scripts\activate`. If `integrity-audit` is not on PATH, use `python3 -m integrity_audit`. The demo is offline and uses fictional Example University data.
+
+Optional: `export INTEGRITY_AUDIT_MAILTO=you@example.org`
+
+### Claude Code
+Open the clone. Claude Code reads `CLAUDE.md` and `.claude/skills/research-integrity-audit/SKILL.md`. Ask it to start the research integrity audit.
+
+### Codex
+Open the clone. Codex reads `AGENTS.md` and `.agents/skills/research-integrity-audit/SKILL.md`. Ask it to start the research integrity audit.
+
+### Cursor
+Open the clone. Cursor reads `AGENTS.md` and the project skills under `.cursor/skills/` and `.agents/skills/`. Ask it to start the research integrity audit.
+
+### Chat assistant
+Paste [CHAT_PROMPT.md](CHAT_PROMPT.md). If the assistant can read files, also give it this repository.
+
+Full onboarding, including sample conversations for all three scopes: [docs/getting-started.md](docs/getting-started.md).
+
+## Sample onboarding exchange
+
+**Assistant:** Do you want to audit an institution, a department, or a professor?
+
+**User:** A department.
+
+**Assistant:** Which department, and at which institution?
+
+**User:** Department of Coastal Ecology at Example University.
+
+**Assistant:** How far back should I look? I suggest each person's full publication history, including work from before they joined.
+
+**User:** 2018 through 2024. Include grants. Leave image checks off.
+
+The assistant saves those answers to `scope.json`, shows the resolved people and paper count, and waits for confirmation before starting.
+
+## Sample evidence card excerpt
+
+**FICTIONAL EXAMPLE DATA**
+
+**Headline:** The treated current series is the control series multiplied by 0.2 and shifted by −0.10 across all 12 points.
+
+- Category: offset and scaled copy
+- Impact: changes outcome
+- Location: `examples/example-university/data/offset_scale.csv`
+- Recipe: `treated_current_ma = control_current_ma * 0.2 - 0.10`
+- Matching points: 12 of 12
+- Grade: Strong
+
+The full card is in [examples/example-university/evidence-cards/01-strong-offset-scale.md](examples/example-university/evidence-cards/01-strong-offset-scale.md).
+
+## Sample summary chart
+
+![Fictional Example University summary chart](examples/example-university/summary-chart.svg)
+
 ## Who it is for
 - Research-integrity reviewers who want a repeatable, public-source checklist
 - People running an assistant on a local clone
@@ -28,6 +93,7 @@ Default years are each person's full publication history, including work from be
 - NSF and NIH awards, plus grants acknowledged on papers
 - Spreadsheet duplicates, fixed offsets and ratios, offset-and-scale copies, repeated segments, and identical decimal endings
 - Impossible values, sample-count mismatches, and recomputed p-values
+- External replication against a suitable public dataset, when one exists
 - Seeded-RNG matches, by calling upstream [rngdetect](https://github.com/The-Metascience-Observatory/metascience-observatory-rng-detector)
 - Optional image-pair review, off by default
 
@@ -76,7 +142,7 @@ A working folder typically contains:
 - a counts-only summary chart
 - `report.md` or `report.html`
 
-The fictional Harborview example shows a filled-in version of each file. See [examples/harborview](examples/harborview/).
+The fictional Example University example shows a filled-in version of each file. See [examples/example-university](examples/example-university/).
 
 ## How findings are graded
 - **Strong:** reproduced exactly, not disclosed, and feeds a main result.
@@ -102,52 +168,22 @@ Rank by grade, then by how clearly the evidence can be shown.
 - Sample-count and statistic checks depend on the paper stating n and providing usable values.
 - Bibliographic details must be verified on Crossref or OpenAlex before reporting.
 
-## Quick start
-
-### Install
-
-```bash
-git clone https://github.com/jaselton/institutional-integrity-audit.git
-cd institutional-integrity-audit
-python3 -m pip install -e .
-integrity-audit --help
-integrity-audit demo
-```
-
-If the script is not on PATH, use `python3 -m integrity_audit`. The demo is offline and uses fictional Harborview data.
-
-Optional: `export INTEGRITY_AUDIT_MAILTO=you@example.org`
-
-### Claude Code
-Open the clone. Claude Code reads `CLAUDE.md` and `.claude/skills/research-integrity-audit/SKILL.md`. Ask it to start the research integrity audit.
-
-### Codex
-Open the clone. Codex reads `AGENTS.md` and `.agents/skills/research-integrity-audit/SKILL.md`. Ask it to start the research integrity audit.
-
-### Cursor
-Open the clone. Cursor reads `AGENTS.md` and the project skills under `.cursor/skills/` and `.agents/skills/`. Ask it to start the research integrity audit.
-
-### Chat assistant
-Paste [CHAT_PROMPT.md](CHAT_PROMPT.md). If the assistant can read files, also give it this repository.
-
-Full onboarding, including sample conversations for all three scopes: [docs/getting-started.md](docs/getting-started.md).
-
 ## Common commands
 
 ```bash
 integrity-audit resolve author "Lumen Harbor"
 integrity-audit works --author A000000000 --year-from 2018 --year-to 2024
-integrity-audit notices --dois-file examples/harborview/papers.json
-integrity-audit grants --pi "Lumen Harbor" --org "Harborview Polytechnic Institute"
-integrity-audit sheets examples/harborview/data/offset_scale.csv
-integrity-audit stats examples/harborview/data/assay_points.csv --group-col group --value-col value --group-a control --group-b treated --exclude-rows 24,25 --reported-p 0.031
+integrity-audit notices --dois-file examples/example-university/papers.json
+integrity-audit grants --pi "Lumen Harbor" --org "Example University"
+integrity-audit sheets examples/example-university/data/offset_scale.csv
+integrity-audit stats examples/example-university/data/assay_points.csv --group-col group --value-col value --group-a control --group-b treated --exclude-rows 24,25 --reported-p 0.031
 integrity-audit samples --stated 12 --plotted 10 --excluded 2
-integrity-audit hygiene --works examples/harborview/papers.json --year-from 2018 --year-to 2024 --source harborview-papers
-integrity-audit rng-recipe examples/harborview/data/rng_series.csv --generator python --seed 123 --loc 10 --scale 2 --decimals 4
-integrity-audit chart examples/harborview/chart-spec.json --out /tmp/harborview-chart.svg
+integrity-audit hygiene --works examples/example-university/papers.json --year-from 2018 --year-to 2024 --source example-university-papers
+integrity-audit rng-recipe examples/example-university/data/rng_series.csv --generator python --seed 123 --loc 10 --scale 2 --decimals 4
+integrity-audit chart examples/example-university/chart-spec.json --out /tmp/example-university-chart.svg
 ```
 
-`A000000000` is a placeholder. The Harborview names and DOIs are fictional. Live `notices` on those DOIs will not find a real record.
+`A000000000` is a placeholder. The Example University names and DOIs are fictional. Live `notices` on those DOIs will not find a real record.
 
 Copy-paste prompts: [examples/prompts](examples/prompts/).
 
@@ -159,7 +195,7 @@ skills/ and .claude|.agents|.cursor/skills/
 docs/                  audit rules, onboarding, chart, RNG, hygiene
 src/integrity_audit/   helper CLI
 templates/             scope, evidence card, report
-examples/              fictional Harborview worked example
+examples/              fictional Example University worked example
 tests/                 offline tests
 ```
 
@@ -181,10 +217,17 @@ Only after the owner approves. The default is a private local report.
 No. It calls the upstream tool and credits it. The offline demo uses a recipe check instead.
 
 **Are the example people real?**  
-No. Harborview Polytechnic Institute and its professors are fictional.
+No. Example University and its professors are fictional.
 
 ## Related work
-See [docs/related-work.md](docs/related-work.md).
+This project is independent. It does not copy images, text, or findings from these public projects:
+
+- [audit.science](https://audit.science/) rechecks images, data, and calculations.
+- [Blacklight: papers that report RNG data](https://blacklight.science/posts/papers-report-rng-data/) shows seeded-RNG matches with reported versus regenerated values.
+- [Strange Models: reused images in cancer papers](https://strangemodels.com/cancer/) reviews reused image candidates side by side.
+- [/duped/](https://rtrd.dev/duped/) presents duplicate figure pairs with a multi-stage verification.
+
+More detail: [docs/related-work.md](docs/related-work.md).
 
 ## License
 MIT. See [LICENSE](LICENSE). rngdetect remains Apache-2.0 and is not vendored here.

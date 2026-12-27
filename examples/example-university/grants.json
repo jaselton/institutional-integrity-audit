@@ -6,22 +6,22 @@
       "award_id": "HV-2019-014",
       "title": "Coastal biofilm measurement methods",
       "pi_name": "Lumen Harbor",
-      "organization": "Harborview Polytechnic Institute",
+      "organization": "Example University",
       "amount": 240000,
       "amount_note": "Whole-award amount, not a per-paper figure.",
       "weak_link": false,
-      "linked_dois": ["10.5555/harborview.fictional.001", "10.5555/harborview.fictional.004"]
+      "linked_dois": ["10.5555/example.university.fictional.001", "10.5555/example.university.fictional.004"]
     },
     {
       "source": "synthetic",
       "award_id": "HV-TRAIN-003",
       "title": "Graduate training center in imaginary marine science",
       "pi_name": "Nessa Quill",
-      "organization": "Harborview Polytechnic Institute",
+      "organization": "Example University",
       "amount": 1100000,
       "amount_note": "Whole-award amount, not a per-paper figure.",
       "weak_link": true,
-      "linked_dois": ["10.5555/harborview.fictional.002"]
+      "linked_dois": ["10.5555/example.university.fictional.002"]
     }
   ]
 }

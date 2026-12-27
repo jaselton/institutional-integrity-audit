@@ -25,5 +25,5 @@ Run these on every pull. Put the results in a flags file and a "Data notes" foot
 List alerts first. Number only the items that need a human decision.
 
 ```bash
-integrity-audit hygiene --works examples/harborview/papers.json --year-from 2018 --year-to 2024 --source harborview-papers
+integrity-audit hygiene --works examples/example-university/papers.json --year-from 2018 --year-to 2024 --source example-university-papers
 ```

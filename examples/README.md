@@ -3,7 +3,7 @@
 **FICTIONAL EXAMPLE DATA.** Every institution, department, professor, DOI, grant, table, evidence card, report, and chart in this folder is synthetic. Nothing here is a real audit result.
 
 ## Worked example
-See [harborview/](harborview/) for an end-to-end department audit of the fictional Harborview Polytechnic Institute.
+See [example-university/](example-university/) for an end-to-end department audit of the fictional Example University.
 
 Run it offline:
 

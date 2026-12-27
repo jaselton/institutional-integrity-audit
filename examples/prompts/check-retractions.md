@@ -13,8 +13,8 @@ A missing flag is not proof that no notice exists.
 ## Commands
 
 ```bash
-integrity-audit notices --doi 10.5555/harborview.fictional.001
-integrity-audit notices --dois-file examples/harborview/papers.json
+integrity-audit notices --doi 10.5555/example.university.fictional.001
+integrity-audit notices --dois-file examples/example-university/papers.json
 ```
 
-The Harborview DOIs are fictional. A live lookup will not find a real notice for them. Use a real public DOI when you are checking an actual paper, and still read the notice.
+The Example University DOIs are fictional. A live lookup will not find a real notice for them. Use a real public DOI when you are checking an actual paper, and still read the notice.

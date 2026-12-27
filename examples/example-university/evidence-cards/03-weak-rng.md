@@ -6,8 +6,8 @@
 Twenty reported assay values match a Python random stream with seed 123, and the disclosure is unresolved.
 
 ## Identifiers
-- DOI: 10.5555/harborview.fictional.004
-- Journal and year: Harborview Letters, 2022
+- DOI: 10.5555/example.university.fictional.004
+- Journal and year: Example University Letters, 2022
 - Figure, table, or source-data location: `rng_series.csv`, column `reported_value`
 - Author position of the person in scope: first author, Lumen Harbor
 - Citation count, if recorded: 3 (synthetic)
@@ -49,7 +49,7 @@ Disclosed simulation, plot jitter, imputation, or a leftover placeholder. The sy
 - [x] Read the paper for a disclosed or legitimate use
 - [x] Checked bibliographic details on Crossref or OpenAlex
 - [ ] Blind re-check, if this is an image pair
-- [x] Other: `integrity-audit rng-recipe examples/harborview/data/rng_series.csv --generator python --seed 123 --loc 10 --scale 2 --decimals 4`
+- [x] Other: `integrity-audit rng-recipe examples/example-university/data/rng_series.csv --generator python --seed 123 --loc 10 --scale 2 --decimals 4`
 
 ## Linked grants
 HV-2019-014, fictional methods award. Whole-award amount 240,000.
@@ -59,7 +59,3 @@ Weak
 
 ## Grade rationale
 The recipe reproduces exactly, but the disclosure is unresolved, so this stays a single unresolved signal rather than a Strong finding.
-
----
-
-A second Weak candidate in the same example is the assay table `assay_points.csv`: the methods state n = 12, the chart uses 10 treated points, and the recomputed p-value is 0.442 with all points and 0.031 after dropping rows 24 and 25. That is a single statistical signal until the exclusions are explained.

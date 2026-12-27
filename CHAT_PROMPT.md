@@ -33,7 +33,7 @@ Save the answers to a `scope.json` file in the working folder, or restate them i
 - Check spreadsheets for duplicated rows or columns, fixed offsets or ratios, offset-and-scale copies, repeated segments, identical decimal endings, impossible values, and reported means that can't come from the stated sample size.
 - Compare stated sample counts with plotted points and flag unexplained exclusions.
 - Recompute reported statistics from source data. Digitized plot results are approximate. Show the result with and without excluded points.
-- Where a suitable public dataset exists, re-run the comparison and report whether direction and significance agree, with caveats.
+- Where a suitable public dataset exists, re-run the comparison and report whether direction and significance agree, with caveats about differences in measurement and cohort.
 - Recompute every flag from the original file before keeping it.
 - Image checks only if the owner asks. Treat matches as candidates. Compare photo panels only. Ignore channel-versus-merge pairs, insets, overlapping matches inside one panel, and Z-stacks or time-lapse series. Read the legend. Look at every candidate side by side. If more than half of the top candidates are false alarms, say so and stop scaling that check.
 

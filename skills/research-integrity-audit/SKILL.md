@@ -24,7 +24,7 @@ Ask one question at a time. Save answers to `scope.json` in the working folder. 
 Use the installed `integrity-audit` command, or `python3 -m integrity_audit`:
 
 ```bash
-integrity-audit resolve institution "Harborview Polytechnic Institute"
+integrity-audit resolve institution "Example University"
 integrity-audit resolve author "Lumen Harbor"
 integrity-audit works --author A000000000
 integrity-audit notices --dois-file papers.json
@@ -37,7 +37,7 @@ integrity-audit rng path/to/source-data
 integrity-audit demo
 ```
 
-Replace placeholder OpenAlex IDs with resolved IDs. The Harborview names are fictional examples.
+Replace placeholder OpenAlex IDs with resolved IDs. The Example University names are fictional examples.
 
 ## Rules
 - Public sources only. Never invent or estimate a finding.
@@ -47,6 +47,7 @@ Replace placeholder OpenAlex IDs with resolved IDs. The Harborview names are fic
 - Nothing is posted, filed or sent to authors, journals, institutions or the press without the owner's approval.
 - Work in batches that save progress, and delete large temporary indexes afterward.
 - Recompute every flag from the original file before keeping it.
+- Where a suitable public dataset exists, re-run the comparison and report whether direction and significance agree, with caveats about differences in measurement and cohort.
 - Most RNG matches are legitimate. Drop disclosed simulations, plot jitter, imputation, and similar uses.
 
 ## Output

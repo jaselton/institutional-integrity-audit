@@ -25,7 +25,7 @@ integrity-audit rng path/to/paper-or-spreadsheet --margin-bits auto
 To check a claimed recipe against a table, without replacing rngdetect:
 
 ```bash
-integrity-audit rng-recipe examples/harborview/data/rng_series.csv --generator python --seed 123 --loc 10 --scale 2 --decimals 4
+integrity-audit rng-recipe examples/example-university/data/rng_series.csv --generator python --seed 123 --loc 10 --scale 2 --decimals 4
 ```
 
 ## Limits

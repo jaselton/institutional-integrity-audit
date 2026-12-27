@@ -10,13 +10,13 @@ from integrity_audit.hygiene import check_works
 from integrity_audit.rng import screen, verify_recipe
 
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLE = ROOT / "examples" / "harborview"
+EXAMPLE = ROOT / "examples" / "example-university"
 
 
 class HygieneTests(unittest.TestCase):
     def test_example_hygiene_flags(self):
         papers = json.loads((EXAMPLE / "papers.json").read_text(encoding="utf-8"))
-        result = check_works(papers["works"], year_from=2018, year_to=2024, source="harborview-papers")
+        result = check_works(papers["works"], year_from=2018, year_to=2024, source="example-university-papers")
         checks = {flag["check"] for flag in result["flags"]}
         self.assertIn("duplicates", checks)
         self.assertIn("missing_years", checks)

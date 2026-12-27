@@ -1,6 +1,6 @@
 # Integrity audit report
 
-**FICTIONAL EXAMPLE DATA.** This report describes a synthetic Harborview exercise. It is not a real audit.
+**FICTIONAL EXAMPLE DATA.** This report describes a synthetic Example University exercise. It is not a real audit.
 
 Private working report. Nothing in this file is posted, filed, or sent without the owner's approval.
 
@@ -9,7 +9,7 @@ Four fictional papers keep a numeric anomaly after review; one candidate is drop
 
 ## Scope
 - Kind: department
-- Institution: Harborview Polytechnic Institute
+- Institution: Example University
 - Department: Department of Coastal Ecology
 - Years: 2018–2024
 - Grants included: yes
@@ -49,10 +49,10 @@ The synthetic DOIs are not in Crossref or OpenAlex. In a real audit, read each n
 - `benign_replicates.csv`: independent replicates, no CLI flags
 
 ## Data notes
-1. [harborview-papers] duplicates: 1 DOI(s) repeat (one record per DOI) -> flag same-key repeats for review rather than dropping them silently
-2. [harborview-papers] missing_years: 1 work(s) have no publication year (year present) -> look up the year from Crossref or OpenAlex before filtering
-3. [harborview-papers] gaps: no rows for year(s) 2018 (every expected year has rows or a confirmed zero) -> leave missing periods blank, not zero, unless zero is confirmed
-4. [harborview-papers] partial_history: source starts in 2019, after window start 2018 (coverage from the window start) -> flag partial history
+1. [example-university-papers] duplicates: 1 DOI(s) repeat (one record per DOI) -> flag same-key repeats for review rather than dropping them silently
+2. [example-university-papers] missing_years: 1 work(s) have no publication year (year present) -> look up the year from Crossref or OpenAlex before filtering
+3. [example-university-papers] gaps: no rows for year(s) 2018 (every expected year has rows or a confirmed zero) -> leave missing periods blank, not zero, unless zero is confirmed
+4. [example-university-papers] partial_history: source starts in 2019, after window start 2018 (coverage from the window start) -> flag partial history
 
 ## Definitions and gaps
 - Kept finding: a candidate that was recomputed and graded Strong, Moderate, or Weak.

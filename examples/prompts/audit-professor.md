@@ -5,7 +5,7 @@ Replace the fictional name before using this on a real public record. Confirm th
 ## Prompt
 
 ```
-Audit the published research and grants of professor Lumen Harbor at Harborview Polytechnic Institute.
+Audit the published research and grants of professor Lumen Harbor at Example University.
 Use the research-integrity-audit skill in this repository.
 Ask the first-run questions if scope is not already saved in scope.json.
 Use public sources only. Do not invent findings.
@@ -21,7 +21,7 @@ Do not post, file, or send anything without my approval.
 integrity-audit resolve author "Lumen Harbor"
 integrity-audit works --author A000000000 --year-from 2018 --year-to 2024
 integrity-audit notices --dois-file papers.json
-integrity-audit grants --pi "Lumen Harbor" --org "Harborview Polytechnic Institute"
+integrity-audit grants --pi "Lumen Harbor" --org "Example University"
 ```
 
 `A000000000` is a placeholder. Use the OpenAlex ID returned by `resolve author`.

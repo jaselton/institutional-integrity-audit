@@ -2,7 +2,7 @@
   "label": "FICTIONAL EXAMPLE DATA",
   "works": [
     {
-      "doi": "10.5555/harborview.fictional.001",
+      "doi": "10.5555/example.university.fictional.001",
       "title": "Tidal biofilm growth under a fictional nutrient pulse",
       "publication_year": 2019,
       "author": "Lumen Harbor",
@@ -12,17 +12,17 @@
       "has_source_data": true
     },
     {
-      "doi": "10.5555/harborview.fictional.002",
+      "doi": "10.5555/example.university.fictional.002",
       "title": "A constructed current curve for a fictional catalyst comparison",
       "publication_year": 2020,
       "author": "Nessa Quill",
       "author_position": "first",
-      "venue": "Harborview Letters",
+      "venue": "Example University Letters",
       "cited_by_count": 7,
       "has_source_data": true
     },
     {
-      "doi": "10.5555/harborview.fictional.003",
+      "doi": "10.5555/example.university.fictional.003",
       "title": "Stability readings copied across a fictional 24-hour run",
       "publication_year": 2021,
       "author": "Ivo Pinemark",
@@ -32,17 +32,17 @@
       "has_source_data": true
     },
     {
-      "doi": "10.5555/harborview.fictional.004",
+      "doi": "10.5555/example.university.fictional.004",
       "title": "Assay values matching a documented random stream",
       "publication_year": 2022,
       "author": "Lumen Harbor",
       "author_position": "first",
-      "venue": "Harborview Letters",
+      "venue": "Example University Letters",
       "cited_by_count": 3,
       "has_source_data": true
     },
     {
-      "doi": "10.5555/harborview.fictional.005",
+      "doi": "10.5555/example.university.fictional.005",
       "title": "Sample exclusions that change a fictional assay p-value",
       "publication_year": 2023,
       "author": "Nessa Quill",
@@ -52,17 +52,17 @@
       "has_source_data": true
     },
     {
-      "doi": "10.5555/harborview.fictional.006",
+      "doi": "10.5555/example.university.fictional.006",
       "title": "Independent growth replicates with ordinary measurement noise",
       "publication_year": 2024,
       "author": "Ivo Pinemark",
       "author_position": "first",
-      "venue": "Harborview Letters",
+      "venue": "Example University Letters",
       "cited_by_count": 1,
       "has_source_data": true
     },
     {
-      "doi": "10.5555/harborview.fictional.001",
+      "doi": "10.5555/example.university.fictional.001",
       "title": "Tidal biofilm growth under a fictional nutrient pulse",
       "publication_year": 2019,
       "author": "Lumen Harbor",
@@ -73,12 +73,12 @@
       "note": "Intentional duplicate DOI so the hygiene check has something to flag."
     },
     {
-      "doi": "10.5555/harborview.fictional.007",
+      "doi": "10.5555/example.university.fictional.007",
       "title": "A theory note with no measurements",
       "publication_year": null,
       "author": "Lumen Harbor",
       "author_position": "first",
-      "venue": "Harborview Letters",
+      "venue": "Example University Letters",
       "cited_by_count": 0,
       "has_source_data": false
     }

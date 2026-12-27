@@ -6,7 +6,7 @@ This repository audits published research and grants from public sources. Follow
 Ask one question at a time: institution, department, or professor; the name; the year range; whether to include grants; whether to turn on image checks. Save answers to `scope.json`. Confirm the resolved people and paper count before starting.
 
 ## Commands
-Install with `python3 -m pip install -e .`. Then use `integrity-audit --help`. If the script is not on PATH, use `python3 -m integrity_audit`.
+Install in a virtual environment: `python3 -m venv .venv`, activate it, then `python3 -m pip install -e .`. Use `integrity-audit --help`. If the script is not on PATH, use `python3 -m integrity_audit`.
 
 Mechanical helpers: resolve, works, notices, grants, sheets, stats, samples, hygiene, rng, rng-recipe, chart, demo.
 

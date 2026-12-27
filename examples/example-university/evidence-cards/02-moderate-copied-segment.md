@@ -6,7 +6,7 @@
 Hours 17–24 of the stability series repeat hours 1–8 exactly.
 
 ## Identifiers
-- DOI: 10.5555/harborview.fictional.003
+- DOI: 10.5555/example.university.fictional.003
 - Journal and year: Journal of Imaginary Coastal Methods, 2021
 - Figure, table, or source-data location: `copied_segment.csv`, column `efficiency_pct`
 - Author position of the person in scope: last author, Ivo Pinemark
@@ -45,7 +45,7 @@ A plotting export could repeat a window if the instrument file was concatenated 
 - [x] Read the paper for a disclosed or legitimate use
 - [x] Checked bibliographic details on Crossref or OpenAlex
 - [ ] Blind re-check, if this is an image pair
-- [x] Other: reran `integrity-audit sheets examples/harborview/data/copied_segment.csv`
+- [x] Other: reran `integrity-audit sheets examples/example-university/data/copied_segment.csv`
 
 ## Linked grants
 None linked in the synthetic grant list.

@@ -7,7 +7,7 @@ from integrity_audit.sheets import check_spreadsheet
 from integrity_audit.stats import compare_sample_counts, welch_t_test
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "examples" / "harborview" / "data"
+DATA = ROOT / "examples" / "example-university" / "data"
 
 
 class SpreadsheetTests(unittest.TestCase):

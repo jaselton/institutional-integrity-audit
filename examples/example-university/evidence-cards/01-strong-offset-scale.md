@@ -6,8 +6,8 @@
 The treated current series is the control series multiplied by 0.2 and shifted by −0.10 across all 12 points.
 
 ## Identifiers
-- DOI: 10.5555/harborview.fictional.002
-- Journal and year: Harborview Letters, 2020 (fictional; verified only against the synthetic paper list)
+- DOI: 10.5555/example.university.fictional.002
+- Journal and year: Example University Letters, 2020 (fictional; verified only against the synthetic paper list)
 - Figure, table, or source-data location: Source data table `offset_scale.csv`, columns `control_current_ma` and `treated_current_ma`
 - Author position of the person in scope: first author, Nessa Quill
 - Citation count, if recorded: 7 (synthetic)
@@ -45,7 +45,7 @@ A disclosed calibration transform could explain a scale and offset. The syntheti
 - [x] Read the paper for a disclosed or legitimate use
 - [x] Checked bibliographic details on Crossref or OpenAlex
 - [ ] Blind re-check, if this is an image pair
-- [x] Other: reran `integrity-audit sheets examples/harborview/data/offset_scale.csv`
+- [x] Other: reran `integrity-audit sheets examples/example-university/data/offset_scale.csv`
 
 ## Linked grants
 HV-TRAIN-003, fictional training-center award, marked as a weak link. Whole-award amount 1,100,000, not a per-paper figure.

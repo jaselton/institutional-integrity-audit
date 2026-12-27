@@ -44,8 +44,8 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=(
             "Examples:\n"
             "  integrity-audit demo\n"
-            "  integrity-audit sheets examples/harborview/data/offset_scale.csv\n"
-            "  integrity-audit notices --dois-file examples/harborview/papers.json\n"
+            "  integrity-audit sheets examples/example-university/data/offset_scale.csv\n"
+            "  integrity-audit notices --dois-file examples/example-university/papers.json\n"
             "Set INTEGRITY_AUDIT_MAILTO to a contact email for polite API pools."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -53,8 +53,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"integrity-audit {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    demo = sub.add_parser("demo", help="Run the offline fictional Harborview example.")
+    demo = sub.add_parser("demo", help="Run the offline fictional Example University demo.")
     demo.add_argument("--out", default=None, help="Directory for demo output (default: ./audit-output/demo).")
+    demo.add_argument("--json", action="store_true", help="Print the machine-readable JSON summary.")
     demo.set_defaults(func=cmd_demo)
 
     resolve = sub.add_parser("resolve", help="Resolve an institution or author in OpenAlex.")
@@ -162,7 +163,7 @@ def _add_common_network(parser: argparse.ArgumentParser) -> None:
 
 
 def cmd_demo(args: argparse.Namespace) -> int:
-    run_demo(args.out)
+    run_demo(args.out, as_json=args.json)
     return 0
 
 

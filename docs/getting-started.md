@@ -15,14 +15,16 @@ This guide is for the person running the audit and for the assistant helping the
 ```bash
 git clone https://github.com/jaselton/institutional-integrity-audit.git
 cd institutional-integrity-audit
+python3 -m venv .venv
+source .venv/bin/activate
 python3 -m pip install -e .
 integrity-audit --help
 integrity-audit demo
 ```
 
-If `integrity-audit` is not on your PATH, use `python3 -m integrity_audit` instead.
+On Windows, activate with `.venv\Scripts\activate`. If `integrity-audit` is not on your PATH, use `python3 -m integrity_audit` instead.
 
-The demo runs offline on fictional Harborview files and writes to `audit-output/demo`.
+The demo runs offline on fictional Example University files and writes to `audit-output/demo`.
 
 ## First-run questions, in order
 
@@ -51,7 +53,7 @@ The names below are fictional.
 
 **Assistant:** Which institution?
 
-**User:** Harborview Polytechnic Institute.
+**User:** Example University.
 
 **Assistant:** Should I include all departments, or only some?
 
@@ -79,7 +81,7 @@ The names below are fictional.
 
 **Assistant:** Which department, and at which institution?
 
-**User:** Department of Coastal Ecology at Harborview Polytechnic Institute.
+**User:** Department of Coastal Ecology at Example University.
 
 **Assistant:** Should I include all of its staff, or only some?
 
@@ -111,7 +113,7 @@ The names below are fictional.
 
 **Assistant:** More than one public record could match a name. Which institution should I use to confirm the affiliation?
 
-**User:** Harborview Polytechnic Institute.
+**User:** Example University.
 
 **Assistant:** How far back should I look?
 
@@ -125,7 +127,7 @@ The names below are fictional.
 
 **User:** No.
 
-**Assistant:** I will resolve Lumen Harbor in OpenAlex, confirm the Harborview affiliation, and show the paper count before starting.
+**Assistant:** I will resolve Lumen Harbor in OpenAlex, confirm the Example University affiliation, and show the paper count before starting.
 
 ## After confirmation
 Follow `docs/audit.md`. Use the helper CLI for mechanical lookups and spreadsheet checks. Write evidence cards from `templates/evidence-card.md` and the report from `templates/report.md` or `templates/report.html`.

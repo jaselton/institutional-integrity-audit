@@ -1,7 +1,7 @@
 # Troubleshooting
 
 ## `integrity-audit: command not found`
-The package installed a script outside your PATH. Run `python3 -m integrity_audit --help`, or add the install location to PATH. A user install often lands in `~/.local/bin`.
+Activate the virtual environment first: `source .venv/bin/activate`. Then run `python3 -m integrity_audit --help` if the script is still not on PATH.
 
 ## HTTP 429 or a daily budget error
 Set `INTEGRITY_AUDIT_MAILTO` to a contact email and retry. For OpenAlex, a free `OPENALEX_API_KEY` raises the budget. Wait if the API asked you to back off.
@@ -19,7 +19,7 @@ Install the upstream tool from https://github.com/The-Metascience-Observatory/me
 Recompute the flag from the original file. Column names such as `replicate_1` are measurements, not sample counts. Drop a candidate that is benign, disclosed, or not reproduced.
 
 ## Notices command finds nothing for a fictional DOI
-The Harborview DOIs are synthetic. Live Crossref and OpenAlex lookups will not find them. Use the command on real public DOIs when you run an actual audit, and still read the notice text.
+The Example University DOIs are synthetic. Live Crossref and OpenAlex lookups will not find them. Use the command on real public DOIs when you run an actual audit, and still read the notice text.
 
-## Demo cannot find `examples/harborview`
+## Demo cannot find `examples/example-university`
 Run the demo from a clone of this repository, or pass `--out` after installing the package from that clone.

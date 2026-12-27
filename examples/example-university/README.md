@@ -1,6 +1,6 @@
-# Harborview worked example
+# Example University worked example
 
-**FICTIONAL EXAMPLE DATA.** Harborview Polytechnic Institute, the Department of Coastal Ecology, Lumen Harbor, Nessa Quill, Ivo Pinemark, and every DOI, grant, table, card, and chart here are invented for this repository.
+**FICTIONAL EXAMPLE DATA.** Example University, the Department of Coastal Ecology, Lumen Harbor, Nessa Quill, Ivo Pinemark, and every DOI, grant, table, card, and chart here are invented for this repository.
 
 ## What the example shows
 1. A confirmed department scope in `scope.json`.
@@ -12,15 +12,15 @@
    - `data/rng_series.csv`: values from Python `random.seed(123)`
    - `data/assay_points.csv`: two omitted treated points change a recomputed p-value
    - `data/benign_replicates.csv`: ordinary independent replicates that the CLI does not flag
-4. Evidence cards for Strong, Moderate, Weak, and Drop.
+4. Evidence cards for Strong, Moderate, Weak, and Drop, including a separate card for the sample-count and p-value example.
 5. A sample report and summary chart.
 
 ## Run
 
 ```bash
 integrity-audit demo --out audit-output/demo
-integrity-audit sheets examples/harborview/data/offset_scale.csv
-integrity-audit stats examples/harborview/data/assay_points.csv --group-col group --value-col value --group-a control --group-b treated --exclude-rows 24,25 --reported-p 0.031
+integrity-audit sheets examples/example-university/data/offset_scale.csv
+integrity-audit stats examples/example-university/data/assay_points.csv --group-col group --value-col value --group-a control --group-b treated --exclude-rows 24,25 --reported-p 0.031
 ```
 
 The demo is offline. Live `resolve`, `works`, `notices`, and `grants` commands need the network and will not find these fictional DOIs.

@@ -6,8 +6,8 @@
 Three growth replicates differ by ordinary measurement noise and are not copies of one another.
 
 ## Identifiers
-- DOI: 10.5555/harborview.fictional.006
-- Journal and year: Harborview Letters, 2024
+- DOI: 10.5555/example.university.fictional.006
+- Journal and year: Example University Letters, 2024
 - Figure, table, or source-data location: `benign_replicates.csv`
 - Author position of the person in scope: first author, Ivo Pinemark
 - Citation count, if recorded: 1 (synthetic)
@@ -44,7 +44,7 @@ Independent biological replicates with ordinary noise. This is the expected patt
 - [x] Read the paper for a disclosed or legitimate use
 - [x] Checked bibliographic details on Crossref or OpenAlex
 - [ ] Blind re-check, if this is an image pair
-- [x] Other: reran `integrity-audit sheets examples/harborview/data/benign_replicates.csv`
+- [x] Other: reran `integrity-audit sheets examples/example-university/data/benign_replicates.csv`
 
 ## Linked grants
 None.
