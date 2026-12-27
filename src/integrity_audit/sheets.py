@@ -10,7 +10,7 @@ from typing import Any
 
 from integrity_audit.errors import AuditError
 from integrity_audit.io_util import read_csv_rows
-from integrity_audit.xlsx import list_xlsx_sheet_entries, range_ref, read_xlsx, read_xlsx_grid
+from integrity_audit.xlsx import list_xlsx_sheet_entries, range_ref, read_xlsx, read_xlsx_grid, read_xlsx_table
 
 MIN_SERIES = 5
 ABS_TOL = 1e-9
@@ -30,6 +30,7 @@ REVIEW_BEFORE_KEEPING = [
 ]
 CROSS_SHEET_FLAG_LIMIT = 50
 MIN_DISTINCT = 3
+MAX_WINDOW_HITS = 40
 
 
 def load_table(path: str | Path, sheet: str | None = None) -> tuple[list[str], list[list[str]]]:
@@ -50,8 +51,12 @@ def check_spreadsheet(path: str | Path, sheet: str | None = None) -> dict[str, A
     suffix = file_path.suffix.lower()
     if suffix in {".xlsx", ".xlsm"} and sheet is None:
         return _check_workbook(file_path)
-    header, rows = load_table(path, sheet=sheet)
-    result = _check_table(path, header, rows, sheet=sheet)
+    first_data_row = 2
+    if Path(path).suffix.lower() in {".xlsx", ".xlsm"}:
+        header, rows, first_data_row = read_xlsx_table(path, sheet=sheet)
+    else:
+        header, rows = load_table(path, sheet=sheet)
+    result = _check_table(path, header, rows, sheet=sheet, first_data_row=first_data_row)
     result["review_before_keeping"] = list(REVIEW_BEFORE_KEEPING)
     return result
 
@@ -76,11 +81,11 @@ def _check_workbook(path: Path) -> dict[str, Any]:
             continue
         sheet_names.append(name)
         grids[name] = grid
-        header, rows = read_xlsx(path, sheet=name)
+        header, rows, first_data_row = read_xlsx_table(path, sheet=name)
         if not first_header:
             first_header = header
         total_rows += len(rows)
-        sheet_result = _check_table(path, header, rows, sheet=name)
+        sheet_result = _check_table(path, header, rows, sheet=name, first_data_row=first_data_row)
         per_sheet[name] = {
             "rows": sheet_result["rows"],
             "columns": sheet_result["columns"],
@@ -122,15 +127,16 @@ def _check_table(
     rows: list[list[str]],
     *,
     sheet: str | None,
+    first_data_row: int = 2,
 ) -> dict[str, Any]:
     flags: list[dict[str, Any]] = []
-    flags.extend(_duplicate_rows(header, rows))
+    flags.extend(_duplicate_rows(header, rows, first_data_row=first_data_row))
     flags.extend(_duplicate_columns(header, rows))
     numeric = _numeric_columns(header, rows)
     flags.extend(_offset_ratio_scale(numeric))
     flags.extend(_repeated_segments(numeric))
     flags.extend(_decimal_endings(header, rows, numeric))
-    flags.extend(_impossible_values(header, rows, numeric))
+    flags.extend(_impossible_values(header, rows, numeric, first_data_row=first_data_row))
     flags.sort(key=lambda item: (0 if item["severity"] == "alert" else 1, item["check"]))
     return {
         "file": str(path),
@@ -146,9 +152,14 @@ def _check_table(
     }
 
 
-def _duplicate_rows(header: list[str], rows: list[list[str]]) -> list[dict[str, Any]]:
+def _duplicate_rows(
+    header: list[str],
+    rows: list[list[str]],
+    *,
+    first_data_row: int = 2,
+) -> list[dict[str, Any]]:
     seen: dict[tuple[str, ...], list[int]] = defaultdict(list)
-    for index, row in enumerate(rows, start=2):
+    for index, row in enumerate(rows, start=first_data_row):
         key = tuple(cell.strip() for cell in row)
         if any(key):
             seen[key].append(index)
@@ -194,19 +205,24 @@ def _cross_sheet_blocks(grids: dict[str, dict[str, Any]]) -> tuple[list[dict[str
     for run_index, run in enumerate(runs):
         values = run["values"]
         for start in range(0, len(values) - MIN_SERIES + 1):
-            key = (run["orientation"], tuple(_index_token(value) for value in values[start : start + MIN_SERIES]))
+            window = values[start : start + MIN_SERIES]
+            if not _informative(window):
+                continue
+            key = (run["orientation"], tuple(_index_token(value) for value in window))
             index[key].append((run_index, start))
 
     seen: set[tuple[Any, ...]] = set()
     matches: list[dict[str, Any]] = []
     for hits in index.values():
-        if len(hits) < 2:
+        if len(hits) < 2 or len(hits) > MAX_WINDOW_HITS:
             continue
         for i, (left_run_index, left_start) in enumerate(hits):
             for right_run_index, right_start in hits[i + 1 :]:
                 left = runs[left_run_index]
                 right = runs[right_run_index]
                 if left["sheet"] == right["sheet"]:
+                    continue
+                if not _match_starts_here(left["values"], left_start, right["values"], right_start):
                     continue
                 length = _extend_match(left["values"], left_start, right["values"], right_start)
                 if length < MIN_SERIES:
@@ -227,10 +243,29 @@ def _cross_sheet_blocks(grids: dict[str, dict[str, Any]]) -> tuple[list[dict[str
                 seen.add(key)
                 matches.append(record)
 
-    merged = _merge_adjacent_matches(matches)
+    merged = _drop_contained_matches(_merge_adjacent_matches(matches))
     merged.sort(key=lambda item: (-item["matching_points"], item["left"]["sheet"], item["left"]["ref"]))
     omitted = max(0, len(merged) - CROSS_SHEET_FLAG_LIMIT)
-    flags = [_match_flag(item, omitted_note=(omitted if index == CROSS_SHEET_FLAG_LIMIT - 1 else 0)) for index, item in enumerate(merged[:CROSS_SHEET_FLAG_LIMIT])]
+    reported = merged[:CROSS_SHEET_FLAG_LIMIT]
+    for item in reported:
+        item["left"]["nearby_labels"] = _nearby_labels(
+            grids[item["left"]["sheet"]],
+            item["left"]["row_start"],
+            item["left"]["col_start"],
+            item["left"]["row_end"],
+            item["left"]["col_end"],
+        )
+        item["right"]["nearby_labels"] = _nearby_labels(
+            grids[item["right"]["sheet"]],
+            item["right"]["row_start"],
+            item["right"]["col_start"],
+            item["right"]["row_end"],
+            item["right"]["col_end"],
+        )
+    flags = [
+        _match_flag(item, omitted_note=(omitted if index == len(reported) - 1 else 0))
+        for index, item in enumerate(reported)
+    ]
     return flags, omitted
 
 
@@ -259,7 +294,7 @@ def _runs_along(
     current: list[tuple[int, int, float]] = []
     for position in range(start, end + 1):
         row, col = (position, fixed) if orientation == "column" else (fixed, position)
-        parsed = _parse_number(cells.get((row, col), ""))
+        parsed = _parse_finite(cells.get((row, col), ""))
         if parsed is None:
             if current:
                 runs.append(_finish_run(sheet_name, orientation, current, grid))
@@ -287,6 +322,12 @@ def _finish_run(
         "values": values,
         "grid": grid,
     }
+
+
+def _match_starts_here(left: list[float], left_start: int, right: list[float], right_start: int) -> bool:
+    if left_start == 0 or right_start == 0:
+        return True
+    return not _close(left[left_start - 1], right[right_start - 1])
 
 
 def _extend_match(left: list[float], left_start: int, right: list[float], right_start: int) -> int:
@@ -330,7 +371,7 @@ def _location(run: dict[str, Any], cells_in_match: list[tuple[int, int, float]])
         "row_end": row2,
         "col_start": col1,
         "col_end": col2,
-        "nearby_labels": _nearby_labels(run["grid"], row1, col1, row2, col2),
+        "nearby_labels": {},
     }
 
 
@@ -351,14 +392,18 @@ def _nearby_labels(grid: dict[str, Any], row1: int, col1: int, row2: int, col2: 
     section_heading = None
     for row in range(row1 - 1, 0, -1):
         texts = []
+        has_number = False
         for col in range(1, int(grid["max_col"]) + 1):
             text = cells.get((row, col), "").strip()
-            if text and _parse_number(text) is None:
-                texts.append(text)
-        if len(texts) == 1 and texts[0] != column_label:
-            section_heading = texts[0]
-            break
-        if texts and all(text == texts[0] for text in texts) and texts[0] != column_label:
+            if not text:
+                continue
+            if _parse_finite(text) is not None:
+                has_number = True
+                break
+            texts.append(text)
+        if has_number or not texts:
+            continue
+        if texts[0] != column_label and texts[0] != row_label:
             section_heading = texts[0]
             break
     return {
@@ -369,24 +414,85 @@ def _nearby_labels(grid: dict[str, Any], row1: int, col1: int, row2: int, col2: 
 
 
 def _merge_adjacent_matches(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    unused = list(matches)
+    groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+    for match in matches:
+        left_sheet, right_sheet = match["left"]["sheet"], match["right"]["sheet"]
+        if left_sheet > right_sheet:
+            match = {**match, "left": match["right"], "right": match["left"]}
+            left_sheet, right_sheet = right_sheet, left_sheet
+        shift = (
+            match["left"]["row_start"] - match["right"]["row_start"],
+            match["left"]["col_start"] - match["right"]["col_start"],
+        )
+        groups[(left_sheet, right_sheet, shift)].append(match)
+
     merged: list[dict[str, Any]] = []
-    while unused:
-        current = unused.pop(0)
-        changed = True
-        while changed:
-            changed = False
-            remaining = []
-            for other in unused:
-                combined = _try_merge(current, other)
-                if combined is None:
-                    remaining.append(other)
-                else:
-                    current = combined
-                    changed = True
-            unused = remaining
-        merged.append(current)
+    for group in groups.values():
+        group.sort(key=lambda item: (item["left"]["row_start"], item["left"]["col_start"]))
+        parent = list(range(len(group)))
+
+        def find(index: int) -> int:
+            while parent[index] != index:
+                parent[index] = parent[parent[index]]
+                index = parent[index]
+            return index
+
+        for i, left in enumerate(group):
+            for j in range(i + 1, len(group)):
+                right = group[j]
+                if right["left"]["row_start"] > left["left"]["row_end"] + 1:
+                    break
+                if _adjacent_or_overlap(left["left"], right["left"]) and _adjacent_or_overlap(left["right"], right["right"]):
+                    parent[find(j)] = find(i)
+        clusters: dict[int, list[dict[str, Any]]] = defaultdict(list)
+        for index, match in enumerate(group):
+            clusters[find(index)].append(match)
+        for cluster in clusters.values():
+            current = cluster[0]
+            pending = cluster[1:]
+            changed = True
+            while pending and changed:
+                changed = False
+                rest = []
+                for other in pending:
+                    combined = _try_merge(current, other)
+                    if combined is None:
+                        rest.append(other)
+                    else:
+                        current = combined
+                        changed = True
+                pending = rest
+            merged.append(current)
     return merged
+
+
+def _drop_contained_matches(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    ordered = sorted(matches, key=lambda item: -item["matching_points"])
+    kept: list[dict[str, Any]] = []
+    for match in ordered:
+        if any(_match_contains(larger, match) for larger in kept):
+            continue
+        kept.append(match)
+    return kept
+
+
+def _match_contains(larger: dict[str, Any], smaller: dict[str, Any]) -> bool:
+    if larger is smaller:
+        return False
+    return _location_contains(larger["left"], smaller["left"]) and _location_contains(larger["right"], smaller["right"]) or (
+        _location_contains(larger["left"], smaller["right"]) and _location_contains(larger["right"], smaller["left"])
+    )
+
+
+def _location_contains(outer: dict[str, Any], inner: dict[str, Any]) -> bool:
+    return (
+        outer["sheet"] == inner["sheet"]
+        and outer["row_start"] <= inner["row_start"]
+        and outer["row_end"] >= inner["row_end"]
+        and outer["col_start"] <= inner["col_start"]
+        and outer["col_end"] >= inner["col_end"]
+        and (outer["ref"] != inner["ref"])
+    )
 
 
 def _try_merge(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any] | None:
@@ -501,7 +607,7 @@ def _looks_like_axis(name: str, values: list[float]) -> bool:
         return True
     if len(values) < MIN_SERIES:
         return False
-    if any(abs(value - round(value)) > 1e-9 for value in values):
+    if any(not math.isfinite(value) or abs(value - round(value)) > 1e-9 for value in values):
         return False
     ints = [int(round(value)) for value in values]
     return ints == list(range(ints[0], ints[0] + len(ints)))
@@ -708,11 +814,13 @@ def _impossible_values(
     header: list[str],
     rows: list[list[str]],
     numeric: dict[str, list[float | None]],
+    *,
+    first_data_row: int = 2,
 ) -> list[dict[str, Any]]:
     flags = []
     for name, series in numeric.items():
         bad: list[dict[str, Any]] = []
-        for row_number, value in enumerate(series, start=2):
+        for row_number, value in enumerate(series, start=first_data_row):
             if value is None:
                 continue
             if not math.isfinite(value):
@@ -727,9 +835,12 @@ def _impossible_values(
             elif COUNT_NAMES.search(name) and (value < 0 or abs(value - round(value)) > 1e-9):
                 bad.append({"row": row_number, "value": value, "reason": "count is negative or not an integer"})
         raw_index = header.index(name)
-        for row_number, row in enumerate(rows, start=2):
+        for row_number, row in enumerate(rows, start=first_data_row):
             raw = row[raw_index].strip()
-            if raw and _parse_number(raw) is None and re.search(r"[0-9]", raw):
+            parsed = _parse_number(raw)
+            if parsed is not None and not math.isfinite(parsed):
+                bad.append({"row": row_number, "value": raw, "reason": "not a finite number"})
+            elif raw and parsed is None and re.search(r"[0-9]", raw):
                 bad.append({"row": row_number, "value": raw, "reason": "value is not numeric"})
         if bad:
             flags.append(
@@ -811,6 +922,13 @@ def _parse_number(value: str) -> float | None:
         return None
 
 
+def _parse_finite(value: str) -> float | None:
+    parsed = _parse_number(value)
+    if parsed is None or not math.isfinite(parsed):
+        return None
+    return parsed
+
+
 def _decimal_ending(value: str) -> str | None:
     text = value.strip().replace(",", "")
     if "." not in text:
@@ -821,6 +939,8 @@ def _decimal_ending(value: str) -> str | None:
 
 
 def _close(left: float, right: float) -> bool:
+    if not math.isfinite(left) or not math.isfinite(right):
+        return False
     return abs(left - right) <= max(ABS_TOL, REL_TOL * max(abs(left), abs(right), 1.0))
 
 

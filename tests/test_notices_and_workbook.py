@@ -316,6 +316,156 @@ class WorkbookSheetTests(unittest.TestCase):
         self.assertEqual(result["sheets_checked"], ["alpha", "beta", "gamma"])
         self.assertLess(elapsed, 8.0)
 
+    def test_non_finite_cells_do_not_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(
+                Path(tmp) / "fictional-nan.xlsx",
+                {
+                    "left": [
+                        ["reading"],
+                        ["1.11"],
+                        ["NaN"],
+                        ["2.22"],
+                        ["3.33"],
+                        ["4.44"],
+                        ["5.55"],
+                        ["inf"],
+                    ],
+                    "right": [
+                        ["reading"],
+                        ["1.11"],
+                        ["2.22"],
+                        ["3.33"],
+                        ["4.44"],
+                        ["5.55"],
+                        ["6.66"],
+                    ],
+                },
+            )
+            result = check_spreadsheet(path)
+            checks = {flag["check"] for flag in result["flags"]}
+            self.assertIn("impossible_values", checks)
+
+    def test_shared_columns_across_seven_sheets_finish_quickly(self):
+        shared = [f"{row + 0.123:.3f}" for row in range(3000)]
+        sheets = {}
+        for index in range(7):
+            rows = [["shared_a", "shared_b", "unique"]]
+            for row in range(3000):
+                rows.append([shared[row], shared[row], f"{index + 1}.{row}.9"])
+            sheets[f"sheet{index}"] = rows
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(Path(tmp) / "fictional-shared.xlsx", sheets)
+            started = time.perf_counter()
+            result = check_spreadsheet(path)
+            elapsed = time.perf_counter() - started
+        self.assertEqual(len(result["sheets_checked"]), 7)
+        self.assertLess(elapsed, 3.0)
+        refs = [
+            location["ref"]
+            for flag in result["flags"]
+            if flag["check"] == "cross_sheet_identical_block"
+            for location in flag["details"]["locations"]
+        ]
+        self.assertTrue(any(ref.startswith("A") for ref in refs))
+
+    def test_mostly_zero_column_finishes_quickly(self):
+        rows = [["reading"]]
+        for row in range(3000):
+            rows.append(["0" if row % 400 else f"{row + 1.25:.2f}"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(
+                Path(tmp) / "fictional-zeros-column.xlsx",
+                {"left": rows, "right": rows},
+            )
+            started = time.perf_counter()
+            result = check_spreadsheet(path)
+            elapsed = time.perf_counter() - started
+        self.assertLess(elapsed, 3.0)
+        self.assertEqual(result["sheets_checked"], ["left", "right"])
+
+    def test_contained_match_is_dropped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(
+                Path(tmp) / "fictional-contained.xlsx",
+                {
+                    "left": [
+                        ["label", "b", "c", "d", "e", "f", "g", "h"],
+                        ["row", "1.11", "2.22", "3.33", "4.44", "5.55", "6.66", "7.77"],
+                        ["row", "8.11", "9.22", "1.33", "2.44", "3.55", "4.66", "5.77"],
+                    ],
+                    "right": [
+                        ["label", "b", "c", "d", "e", "f", "g", "h"],
+                        ["row", "1.11", "2.22", "3.33", "4.44", "5.55", "6.66", "7.77"],
+                        ["row", "8.11", "9.22", "1.33", "2.44", "3.55", "4.66", "5.77"],
+                    ],
+                },
+            )
+            result = check_spreadsheet(path)
+            refs = [
+                tuple(sorted(location["ref"] for location in flag["details"]["locations"]))
+                for flag in result["flags"]
+                if flag["check"] == "cross_sheet_identical_block"
+            ]
+            self.assertTrue(any("B2:H3" in pair for pair in refs))
+            self.assertFalse(any("D3:H3" in pair for pair in refs))
+
+    def test_section_heading_ignores_previous_row_label(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(
+                Path(tmp) / "fictional-heading.xlsx",
+                {
+                    "left": [
+                        ["Assay block"],
+                        ["control", "1.11", "2.22", "3.33", "4.44", "5.55"],
+                        ["treated", "6.11", "7.22", "8.33", "9.44", "1.55"],
+                    ],
+                    "right": [
+                        ["Assay block"],
+                        ["control", "1.11", "2.22", "3.33", "4.44", "5.55"],
+                        ["treated", "6.11", "7.22", "8.33", "9.44", "1.55"],
+                    ],
+                },
+            )
+            result = check_spreadsheet(path)
+            headings = [
+                location["nearby_labels"].get("section_heading")
+                for flag in result["flags"]
+                if flag["check"] == "cross_sheet_identical_block"
+                for location in flag["details"]["locations"]
+            ]
+            self.assertTrue(headings)
+            self.assertTrue(all(heading == "Assay block" for heading in headings))
+            self.assertFalse(any(heading == "control" for heading in headings))
+
+    def test_blank_first_row_uses_first_populated_header(self):
+        from integrity_audit.xlsx import read_xlsx, read_xlsx_grid
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(
+                Path(tmp) / "fictional-offset-header.xlsx",
+                {
+                    "data": [
+                        [],
+                        ["condition", "reading"],
+                        ["control", "1.11"],
+                        ["control", "2.22"],
+                        ["control", "3.33"],
+                        ["control", "4.44"],
+                        ["control", "5.55"],
+                        [],
+                    ]
+                },
+                row_numbers={"data": [1, 4, 5, 6, 7, 8, 9, 40]},
+            )
+            header, body = read_xlsx(path, sheet="data")
+            self.assertEqual(header, ["condition", "reading"])
+            self.assertEqual(len(body), 5)
+            grid = read_xlsx_grid(path, sheet="data")
+            self.assertEqual(grid["max_row"], 9)
+            result = check_spreadsheet(path, sheet="data")
+            self.assertEqual(result["columns"], ["condition", "reading"])
+
 
 if __name__ == "__main__":
     unittest.main()

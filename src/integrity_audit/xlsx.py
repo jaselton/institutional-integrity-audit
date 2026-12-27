@@ -51,7 +51,6 @@ def read_xlsx_grid(path: str | Path, sheet: str | None = None) -> dict[str, obje
         for row in root.findall("m:sheetData/m:row", NS):
             row_number = _row_number(row.get("r"), next_row)
             next_row = row_number + 1
-            max_row = max(max_row, row_number)
             for cell in row.findall("m:c", NS):
                 ref = cell.get("r") or ""
                 col = _col_index(ref) + 1
@@ -59,6 +58,7 @@ def read_xlsx_grid(path: str | Path, sheet: str | None = None) -> dict[str, obje
                 if value == "":
                     continue
                 cells[(row_number, col)] = value
+                max_row = max(max_row, row_number)
                 max_col = max(max_col, col)
         return {
             "name": entry["name"],
@@ -82,13 +82,23 @@ def read_xlsx(path: str | Path, sheet: str | None = None) -> tuple[list[str], li
     max_row = int(grid["max_row"])
     max_col = int(grid["max_col"])
     cells: dict[tuple[int, int], str] = grid["cells"]  # type: ignore[assignment]
-    rows = [
-        [cells.get((row, col), "") for col in range(1, max_col + 1)]
-        for row in range(1, max_row + 1)
+    header_row = min(row for row, _col in cells)
+    header_cells = [cells.get((header_row, col), "") for col in range(1, max_col + 1)]
+    header = [cell.strip() or f"column_{i+1}" for i, cell in enumerate(header_cells)]
+    body = [
+        [cells.get((row, col), "") for col in range(1, len(header) + 1)]
+        for row in range(header_row + 1, max_row + 1)
     ]
-    header = [cell.strip() or f"column_{i+1}" for i, cell in enumerate(rows[0])]
-    body = [row[: len(header)] for row in rows[1:]]
     return header, body
+
+
+def read_xlsx_table(path: str | Path, sheet: str | None = None) -> tuple[list[str], list[list[str]], int]:
+    """Return the header, body, and the spreadsheet row number of the first data row."""
+    header, body = read_xlsx(path, sheet=sheet)
+    grid = read_xlsx_grid(path, sheet=sheet)
+    cells: dict[tuple[int, int], str] = grid["cells"]  # type: ignore[assignment]
+    header_row = min(row for row, _col in cells)
+    return header, body, header_row + 1
 
 
 def _open_xlsx(file_path: Path) -> zipfile.ZipFile:
