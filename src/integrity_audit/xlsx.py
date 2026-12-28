@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
 import zipfile
 from pathlib import Path
+from typing import Any
 from xml.etree import ElementTree as ET
 
 from integrity_audit.errors import AuditError
@@ -53,7 +55,8 @@ def read_xlsx_grid(path: str | Path, sheet: str | None = None) -> dict[str, obje
         formulas: dict[tuple[int, int], str] = {}
         hidden_rows: set[int] = set()
         hidden_cols = _hidden_columns(root)
-        shared_formulas: dict[str, str] = {}
+        shared_formulas: dict[str, dict[str, Any]] = {}
+        pending_shared: list[tuple[int, int, str]] = []
         max_row = 0
         max_col = 0
         next_row = 1
@@ -65,8 +68,12 @@ def read_xlsx_grid(path: str | Path, sheet: str | None = None) -> dict[str, obje
             for cell in row.findall("m:c", NS):
                 ref = cell.get("r") or ""
                 col = _col_index(ref) + 1
-                formula = _cell_formula(cell, shared_formulas)
-                if formula:
+                formula, shared_index, is_master = _cell_formula(cell, shared_formulas, row_number, col)
+                if shared_index and not is_master:
+                    pending_shared.append((row_number, col, shared_index))
+                    max_row = max(max_row, row_number)
+                    max_col = max(max_col, col)
+                elif formula:
                     formulas[(row_number, col)] = formula
                     max_row = max(max_row, row_number)
                     max_col = max(max_col, col)
@@ -76,6 +83,17 @@ def read_xlsx_grid(path: str | Path, sheet: str | None = None) -> dict[str, obje
                 cells[(row_number, col)] = value
                 max_row = max(max_row, row_number)
                 max_col = max(max_col, col)
+        for row_number, col, shared_index in pending_shared:
+            master = shared_formulas.get(shared_index)
+            if not master:
+                continue
+            formulas[(row_number, col)] = translate_shared_formula(
+                master["formula"],
+                master["row"],
+                master["col"],
+                row_number,
+                col,
+            )
         return {
             "name": entry["name"],
             "kind": "worksheet",
@@ -229,19 +247,63 @@ def _child(cell: ET.Element, tag: str) -> ET.Element | None:
     return None
 
 
-def _cell_formula(cell: ET.Element, shared_formulas: dict[str, str]) -> str:
+def _cell_formula(
+    cell: ET.Element,
+    shared_formulas: dict[str, dict[str, Any]],
+    row: int,
+    col: int,
+) -> tuple[str, str, bool]:
     node = _child(cell, F_TAG)
     if node is None:
-        return ""
+        return "", "", False
     text = (node.text or "").strip()
     formula_type = (node.get("t") or "").strip().lower()
-    shared_index = node.get("si")
-    if formula_type == "shared" and shared_index is not None:
+    shared_index = node.get("si") or ""
+    if formula_type == "shared" and shared_index:
         if text:
-            shared_formulas[shared_index] = text
-            return text
-        return shared_formulas.get(shared_index, "")
-    return text
+            shared_formulas[shared_index] = {"formula": text, "row": row, "col": col}
+            return text, shared_index, True
+        return "", shared_index, False
+    return text, "", False
+
+
+FORMULA_REF = re.compile(
+    r"(?P<sheet>(?:'[^']+'|[A-Za-z_][A-Za-z0-9_.]*)!)?"
+    r"(?P<col_abs>\$?)(?P<col>[A-Za-z]{1,3})"
+    r"(?P<row_abs>\$?)(?P<row>\d+)(?![A-Za-z0-9_(])"
+)
+FUNCTION_TOKENS = {"LOG10", "ATAN2"}
+
+
+def translate_shared_formula(
+    formula: str,
+    master_row: int,
+    master_col: int,
+    row: int,
+    col: int,
+) -> str:
+    drow = row - master_row
+    dcol = col - master_col
+
+    def replace(match: re.Match[str]) -> str:
+        token = f"{match.group('col')}{match.group('row')}".upper()
+        if token in FUNCTION_TOKENS:
+            return match.group(0)
+        next_col = _col_index(match.group("col") + "1") + 1
+        next_row = int(match.group("row"))
+        if not match.group("col_abs"):
+            next_col += dcol
+        if not match.group("row_abs"):
+            next_row += drow
+        if next_col < 1 or next_row < 1:
+            return match.group(0)
+        return (
+            f"{match.group('sheet') or ''}"
+            f"{match.group('col_abs')}{column_letter(next_col)}"
+            f"{match.group('row_abs')}{next_row}"
+        )
+
+    return FORMULA_REF.sub(replace, formula)
 
 
 def _cell_value(cell: ET.Element, shared: list[str]) -> str:

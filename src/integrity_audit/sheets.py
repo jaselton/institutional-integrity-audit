@@ -45,6 +45,10 @@ SUMMARY_FORMULA = re.compile(
     re.I,
 )
 CELL_REF = re.compile(r"(?:'[^']+'!|[A-Za-z0-9_]+!)?\$?[A-Za-z]{1,3}\$?\d+", re.I)
+FORMULA_REF = re.compile(
+    r"(?:'[^']+'!|[A-Za-z0-9_]+!)?\$?(?P<col>[A-Za-z]{1,3})\$?(?P<row>\d+)",
+    re.I,
+)
 REVIEW_BEFORE_KEEPING = [
     "repeated axes",
     "index rows",
@@ -196,16 +200,8 @@ def _check_table(
         flags.extend(_repeated_segments(numeric))
         flags.extend(_decimal_endings(header, rows, numeric))
         flags.extend(_impossible_values(header, rows, numeric, first_data_row=first_data_row))
-        flags.extend(
-            _midpoint_replicates(
-                header,
-                rows,
-                first_data_row=first_data_row,
-                grid=_grid_for_midpoint(grid),
-            )
-        )
-    elif grid is not None:
-        flags.extend(_midpoint_replicates([], [], first_data_row=first_data_row, grid=grid))
+    midpoint_grid = grid if grid is not None else _grid_from_table(header, rows, first_data_row, sheet)
+    flags.extend(_midpoint_replicates(midpoint_grid, sheet=sheet or str(midpoint_grid.get("name") or "")))
     if grid is not None:
         flags.extend(_leftover_formulas(grid, sheet=sheet or str(grid.get("name") or "")))
     flags.sort(key=lambda item: (0 if item["severity"] == "alert" else 1, item["check"]))
@@ -219,8 +215,9 @@ def _check_table(
         "note": (
             "Flags are candidate numeric anomalies. Recompute each one from the original file "
             "before keeping it. Describe findings as numeric anomalies or candidate duplications. "
-            "A midpoint-replicate flag is kept only when the pattern repeats across several groups "
-            "or along a series. Ordinary summary formulas are not leftover-formula flags."
+            "A midpoint-replicate flag is kept only when the pattern repeats across several groups. "
+            "Random-number formulas are alerts. Other derived formulas are listed for review unless "
+            "they sit in a hidden location or make one replicate depend on another in the same block."
         ),
     }
 
@@ -982,29 +979,46 @@ def _impossible_values(
     return flags
 
 
-def _grid_for_midpoint(grid: dict[str, Any] | None) -> dict[str, Any] | None:
-    if grid is None:
-        return None
-    cells = int(grid.get("max_row") or 0) * int(grid.get("max_col") or 0)
-    if cells > 5000:
-        return None
-    return grid
-
-
-def _midpoint_replicates(
+def _grid_from_table(
     header: list[str],
     rows: list[list[str]],
-    *,
     first_data_row: int,
-    grid: dict[str, Any] | None,
-) -> list[dict[str, Any]]:
-    groups = _table_midpoint_groups(header, rows, first_data_row=first_data_row)
-    if grid is not None:
-        groups.extend(_grid_midpoint_groups(grid))
+    sheet: str | None,
+) -> dict[str, Any]:
+    cells: dict[tuple[int, int], str] = {}
+    header_row = max(1, first_data_row - 1)
+    for col, name in enumerate(header, start=1):
+        if name:
+            cells[(header_row, col)] = name
+    max_col = len(header)
+    max_row = header_row
+    for offset, row in enumerate(rows):
+        row_number = first_data_row + offset
+        max_row = max(max_row, row_number)
+        for col, value in enumerate(row, start=1):
+            if value:
+                cells[(row_number, col)] = value
+                max_col = max(max_col, col)
+    return {
+        "name": sheet or "",
+        "kind": "worksheet",
+        "hidden": "visible",
+        "cells": cells,
+        "formulas": {},
+        "hidden_rows": [],
+        "hidden_cols": [],
+        "max_row": max_row,
+        "max_col": max_col,
+        "empty": not cells,
+    }
+
+
+def _midpoint_replicates(grid: dict[str, Any], *, sheet: str) -> list[dict[str, Any]]:
+    groups = _grid_midpoint_groups(grid, sheet=sheet)
     flags = []
     seen: set[tuple[Any, ...]] = set()
     for group in groups:
-        key = (group["kind"], tuple(group["locations"][:6]), group["matching_groups"])
+        key = (group["kind"], tuple(group["locations"][:8]), group["matching_groups"])
         if key in seen:
             continue
         seen.add(key)
@@ -1012,219 +1026,173 @@ def _midpoint_replicates(
     return flags
 
 
-def _table_midpoint_groups(
-    header: list[str],
-    rows: list[list[str]],
-    *,
-    first_data_row: int,
-) -> list[dict[str, Any]]:
-    if not header or not rows:
-        return []
-    found: list[dict[str, Any]] = []
-    replicate_sets = _replicate_column_sets(header)
-    numeric_indexes = [
-        index
-        for index, name in enumerate(header)
-        if not MEAN_NAMES.search(name or "")
-        and not AXIS_NAMES.search(name or "")
-        and sum(_parse_finite(row[index]) is not None for row in rows) >= MIN_MIDPOINT_GROUPS
-    ]
-    if not replicate_sets:
-        replicate_sets = _similar_numeric_triples(header, numeric_indexes)
-    for indexes in replicate_sets:
-        if any(MEAN_NAMES.search(header[index] or "") for index in indexes):
-            continue
-        hits = []
-        comparable = 0
-        for offset, row in enumerate(rows):
-            raw = [row[index] if index < len(row) else "" for index in indexes]
-            parsed = [_parse_finite(value) for value in raw]
-            if any(value is None for value in parsed):
-                continue
-            values = [value for value in parsed if value is not None]
-            if _all_integers(values):
-                continue
-            comparable += 1
-            match = _midpoint_match(values, raw)
-            if match is None:
-                continue
-            row_number = first_data_row + offset
-            hits.append(
-                {
-                    "row": row_number,
-                    "columns": [header[index] for index in indexes],
-                    "values": values,
-                    "midpoint_column": header[indexes[match["index"]]],
-                    "recipe": match["recipe"],
-                }
-            )
-        flag = _keep_midpoint_hits(
-            hits,
-            comparable,
-            kind="replicate_columns",
-            locations=[header[index] for index in indexes],
-        )
-        if flag:
-            found.append(flag)
-
-    for index, name in enumerate(header):
-        if MEAN_NAMES.search(name or "") or AXIS_NAMES.search(name or ""):
-            continue
-        series = []
-        raw_series = []
-        row_numbers = []
-        for offset, row in enumerate(rows):
-            raw = row[index] if index < len(row) else ""
-            parsed = _parse_finite(raw)
-            if parsed is None:
-                continue
-            series.append(parsed)
-            raw_series.append(raw)
-            row_numbers.append(first_data_row + offset)
-        series_flag = _series_midpoint_hits(name, series, raw_series, row_numbers)
-        if series_flag:
-            found.append(series_flag)
-    return found
-
-
-def _grid_midpoint_groups(grid: dict[str, Any]) -> list[dict[str, Any]]:
+def _grid_midpoint_groups(grid: dict[str, Any], *, sheet: str) -> list[dict[str, Any]]:
     cells: dict[tuple[int, int], str] = grid["cells"]  # type: ignore[assignment]
     max_row = int(grid["max_row"])
     max_col = int(grid["max_col"])
-    found: list[dict[str, Any]] = []
+    if max_row < 1 or max_col < 1:
+        return []
+    axis_cols = {
+        col for col in range(1, max_col + 1) if _column_looks_like_axis(cells, col, max_row)
+    }
     mean_cols = {
         col
         for col in range(1, max_col + 1)
         if _row_or_col_is_mean(cells, row=None, col=col, max_row=max_row)
-    }
-    axis_cols = {
-        col for col in range(1, max_col + 1) if _column_looks_like_axis(cells, col, max_row)
     }
     mean_rows = {
         row
         for row in range(1, max_row + 1)
         if _row_or_col_is_mean(cells, row=row, col=None, max_col=max_col)
     }
-    usable_cols = [col for col in range(1, max_col + 1) if col not in mean_cols and col not in axis_cols]
-    for row in range(1, max_row + 1):
-        if row in mean_rows:
-            continue
-        run = _numeric_run(cells, [(row, col) for col in usable_cols])
-        found.extend(_triple_groups_along(run, kind="horizontal_series", axis="row", fixed=row))
-    for col in usable_cols:
-        run = _numeric_run(
+    axis_rows = {
+        row for row in range(1, max_row + 1) if _row_looks_like_axis(cells, row, max_col)
+    }
+    found: list[dict[str, Any]] = []
+    found.extend(
+        _collect_oriented_blocks(
             cells,
-            [(row, col) for row in range(1, max_row + 1) if row not in mean_rows],
+            sheet=sheet,
+            orientation="horizontal",
+            outer_range=range(1, max_row + 1),
+            inner_range=range(1, max_col + 1),
+            skip_outer=mean_rows | axis_rows,
+            skip_inner=axis_cols | mean_cols,
         )
-        found.extend(_triple_groups_along(run, kind="vertical_series", axis="column", fixed=col))
+    )
+    found.extend(
+        _collect_oriented_blocks(
+            cells,
+            sheet=sheet,
+            orientation="vertical",
+            outer_range=range(1, max_col + 1),
+            inner_range=range(1, max_row + 1),
+            skip_outer=axis_cols | mean_cols,
+            skip_inner=mean_rows | axis_rows,
+        )
+    )
     return found
 
 
-def _triple_groups_along(
-    run: list[tuple[int, int, str, float]],
+def _collect_oriented_blocks(
+    cells: dict[tuple[int, int], str],
     *,
-    kind: str,
-    axis: str,
-    fixed: int,
+    sheet: str,
+    orientation: str,
+    outer_range: range,
+    inner_range: range,
+    skip_outer: set[int],
+    skip_inner: set[int],
 ) -> list[dict[str, Any]]:
-    values = [item[3] for item in run]
-    if _all_integers(values) or _constant_step(values) or _looks_like_axis("", values):
-        return []
-    if len(run) < MIN_MIDPOINT_GROUPS * 3:
-        if len(run) >= MIN_SERIES:
-            series_hits = []
-            comparable = 0
-            for start in range(0, len(run) - 2):
-                window = run[start : start + 3]
-                raw = [item[2] for item in window]
-                nums = [item[3] for item in window]
-                if _all_integers(nums):
+    block_hits: dict[tuple[int, ...], dict[str, Any]] = {}
+    for outer in outer_range:
+        if outer in skip_outer:
+            continue
+        runs = _numeric_runs_along(cells, orientation, outer, inner_range, skip_inner)
+        for run in runs:
+            run_values = [item[3] for item in run]
+            if len(run) > 3 and (_constant_step(run_values) or _looks_like_axis("", run_values)):
+                continue
+            if _nearly_identical(run_values, [item[2] for item in run]):
+                continue
+            for group in _partition_replicate_run(run, orientation=orientation):
+                values = [item[3] for item in group]
+                raw = [item[2] for item in group]
+                if _skip_midpoint_group(values, raw):
                     continue
-                comparable += 1
-                match = _midpoint_match(nums, raw)
+                inner_ids = tuple(item[1] if orientation == "horizontal" else item[0] for item in group)
+                key = inner_ids if orientation == "horizontal" else (outer,)
+                record = block_hits.setdefault(
+                    key,
+                    {
+                        "kind": f"{orientation}_block",
+                        "sheet": sheet,
+                        "hits": [],
+                        "comparable": 0,
+                        "locations": [],
+                        "refs": [],
+                    },
+                )
+                record["comparable"] += 1
+                match = _midpoint_match(values, raw)
+                refs = [cell_ref(item[0], item[1]) for item in group]
+                record["locations"] = refs
                 if match is None:
                     continue
-                series_hits.append(
+                record["hits"].append(
                     {
-                        "cells": [cell_ref(item[0], item[1]) for item in window],
-                        "values": nums,
+                        "cells": refs,
+                        "values": values,
                         "recipe": match["recipe"],
+                        "midpoint_cell": refs[match["index"]],
                     }
                 )
-            kept = _keep_midpoint_hits(
-                series_hits,
-                comparable,
-                kind=kind,
-                locations=[cell_ref(item[0], item[1]) for item in run[:3]],
-                require_whole_series=True,
-            )
-            return [kept] if kept else []
+                record["refs"].append(range_ref(group[0][0], group[0][1], group[-1][0], group[-1][1]))
+    found = []
+    for record in block_hits.values():
+        kept = _keep_midpoint_hits(
+            record["hits"],
+            record["comparable"],
+            kind=record["kind"],
+            locations=record["refs"][:8] or record["locations"],
+            sheet=sheet,
+        )
+        if kept:
+            found.append(kept)
+    return found
+
+
+def _numeric_runs_along(
+    cells: dict[tuple[int, int], str],
+    orientation: str,
+    outer: int,
+    inner_range: range,
+    skip_inner: set[int],
+) -> list[list[tuple[int, int, str, float]]]:
+    runs: list[list[tuple[int, int, str, float]]] = []
+    current: list[tuple[int, int, str, float]] = []
+    for inner in inner_range:
+        row, col = (outer, inner) if orientation == "horizontal" else (inner, outer)
+        if inner in skip_inner:
+            if current:
+                runs.append(current)
+                current = []
+            continue
+        raw = cells.get((row, col), "")
+        parsed = _parse_finite(raw)
+        if parsed is None:
+            if current:
+                runs.append(current)
+                current = []
+            continue
+        current.append((row, col, raw, parsed))
+    if current:
+        runs.append(current)
+    return [run for run in runs if len(run) >= 3]
+
+
+def _partition_replicate_run(
+    run: list[tuple[int, int, str, float]],
+    *,
+    orientation: str = "horizontal",
+) -> list[list[tuple[int, int, str, float]]]:
+    if len(run) < 3:
         return []
-
-    hits = []
-    comparable = 0
-    for start in range(0, len(run) - 2, 3):
-        window = run[start : start + 3]
-        if len(window) < 3:
-            break
-        raw = [item[2] for item in window]
-        nums = [item[3] for item in window]
-        if _all_integers(nums):
-            continue
-        comparable += 1
-        match = _midpoint_match(nums, raw)
-        if match is None:
-            continue
-        hits.append(
-            {
-                "cells": [cell_ref(item[0], item[1]) for item in window],
-                "values": nums,
-                "recipe": match["recipe"],
-                axis: fixed,
-            }
-        )
-    kept = _keep_midpoint_hits(
-        hits,
-        comparable,
-        kind=kind,
-        locations=[cell_ref(item[0], item[1]) for item in run[:3]],
-    )
-    return [kept] if kept else []
+    if len(run) % 3 == 0:
+        return [run[index : index + 3] for index in range(0, len(run), 3)]
+    if orientation == "horizontal" and 4 <= len(run) <= 8:
+        return [run]
+    return []
 
 
-def _series_midpoint_hits(
-    name: str,
-    series: list[float],
-    raw_series: list[str],
-    row_numbers: list[int],
-) -> dict[str, Any] | None:
-    if len(series) < MIN_SERIES or _all_integers(series) or _constant_step(series) or _looks_like_axis(name, series):
-        return None
-    hits = []
-    comparable = 0
-    for start in range(0, len(series) - 2):
-        values = series[start : start + 3]
-        raw = raw_series[start : start + 3]
-        if _all_integers(values):
-            continue
-        comparable += 1
-        match = _midpoint_match(values, raw)
-        if match is None:
-            continue
-        hits.append(
-            {
-                "rows": row_numbers[start : start + 3],
-                "values": values,
-                "recipe": match["recipe"],
-            }
-        )
-    return _keep_midpoint_hits(
-        hits,
-        comparable,
-        kind="column_series",
-        locations=[name],
-        require_whole_series=True,
-    )
+def _skip_midpoint_group(values: list[float], raw: list[str]) -> bool:
+    if len(values) < 3:
+        return True
+    if _nearly_identical(values, raw):
+        return True
+    if _coarse_integer_group(values):
+        return True
+    return False
 
 
 def _keep_midpoint_hits(
@@ -1233,8 +1201,10 @@ def _keep_midpoint_hits(
     *,
     kind: str,
     locations: list[str],
+    sheet: str = "",
     require_whole_series: bool = False,
 ) -> dict[str, Any] | None:
+    del require_whole_series
     if comparable < MIN_MIDPOINT_GROUPS or len(hits) < MIN_MIDPOINT_GROUPS:
         return None
     share = len(hits) / comparable
@@ -1242,6 +1212,7 @@ def _keep_midpoint_hits(
         return None
     return {
         "kind": kind,
+        "sheet": sheet,
         "matching_groups": len(hits),
         "comparable_groups": comparable,
         "locations": locations,
@@ -1252,10 +1223,13 @@ def _keep_midpoint_hits(
 def _midpoint_flag(group: dict[str, Any]) -> dict[str, Any]:
     example = group["examples"][0]
     recipe = example.get("recipe", "one value equals the average of the other two")
-    location = ", ".join(str(item) for item in group["locations"])
+    sheet = group.get("sheet") or ""
+    refs = example.get("cells") or group["locations"]
+    location = ", ".join(str(item) for item in refs)
+    sheet_bit = f"Sheet {sheet!r} " if sheet else ""
     message = (
-        f"Midpoint-replicate pattern across {group['matching_groups']} of "
-        f"{group['comparable_groups']} groups ({group['kind']}: {location}). "
+        f"{sheet_bit}{location}: midpoint-replicate pattern across {group['matching_groups']} of "
+        f"{group['comparable_groups']} groups. "
         f"Example: {recipe}. One group can be chance; this pattern repeats."
     )
     return _flag(
@@ -1267,45 +1241,35 @@ def _midpoint_flag(group: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def _replicate_column_sets(header: list[str]) -> list[list[int]]:
-    buckets: dict[str, list[int]] = defaultdict(list)
-    for index, name in enumerate(header):
-        if not REPLICATE_NAMES.search(name or ""):
+def _row_looks_like_axis(cells: dict[tuple[int, int], str], row: int, max_col: int) -> bool:
+    labels = []
+    values = []
+    for col in range(1, max_col + 1):
+        text = cells.get((row, col), "").strip()
+        if not text:
             continue
-        stem = REPLICATE_NAMES.sub("", name).strip("_- ") or "replicate"
-        buckets[stem.lower()].append(index)
-    return [indexes for indexes in buckets.values() if len(indexes) >= 3]
-
-
-def _similar_numeric_triples(header: list[str], numeric_indexes: list[int]) -> list[list[int]]:
-    buckets: dict[str, list[int]] = defaultdict(list)
-    for index in numeric_indexes:
-        name = header[index]
-        stem = re.sub(r"[\s_-]*\d+$", "", name or "").strip().lower()
-        if not stem or AXIS_NAMES.search(name or "") or MEAN_NAMES.search(name or ""):
-            continue
-        buckets[stem].append(index)
-    return [indexes[:3] for indexes in buckets.values() if len(indexes) >= 3]
-
-
-def _numeric_run(
-    cells: dict[tuple[int, int], str],
-    positions: list[tuple[int, int]],
-) -> list[tuple[int, int, str, float]]:
-    run: list[tuple[int, int, str, float]] = []
-    best: list[tuple[int, int, str, float]] = []
-    for row, col in positions:
-        raw = cells.get((row, col), "")
-        parsed = _parse_finite(raw)
+        parsed = _parse_finite(text)
         if parsed is None:
-            if len(run) > len(best):
-                best = run
-            run = []
-            continue
-        run.append((row, col, raw, parsed))
-    if len(run) > len(best):
-        best = run
-    return best
+            labels.append(text)
+        else:
+            values.append(parsed)
+    if any(AXIS_NAMES.search(label) for label in labels) and len(values) < 3:
+        return True
+    return False
+
+
+def _nearly_identical(values: list[float], raw: list[str]) -> bool:
+    span = max(values) - min(values)
+    places = max((_decimal_places(item) for item in raw), default=0)
+    half_unit = 0.5 * (10 ** (-places) if places else 1.0)
+    scale = max(abs(value) for value in values) or 1.0
+    return span <= max(half_unit, 1e-9 * scale)
+
+
+def _coarse_integer_group(values: list[float]) -> bool:
+    if not _all_integers(values):
+        return False
+    return max(abs(value) for value in values) < 100
 
 
 def _column_looks_like_axis(cells: dict[tuple[int, int], str], col: int, max_row: int) -> bool:
@@ -1347,27 +1311,33 @@ def _row_or_col_is_mean(
 
 
 def _midpoint_match(values: list[float], raw: list[str]) -> dict[str, Any] | None:
-    for index in range(3):
-        others = [values[j] for j in range(3) if j != index]
-        average = (others[0] + others[1]) / 2.0
-        if _equals_within_rounding(values[index], average, raw[index], raw):
-            left, right = others
-            return {
-                "index": index,
-                "recipe": (
-                    f"{values[index]:.12g} equals the average of {left:.12g} and {right:.12g}"
-                ),
-            }
+    n = len(values)
+    for index in range(n):
+        for left_i in range(n):
+            if left_i == index:
+                continue
+            for right_i in range(left_i + 1, n):
+                if right_i == index:
+                    continue
+                average = (values[left_i] + values[right_i]) / 2.0
+                if _equals_within_rounding(values[index], average, raw[index], raw):
+                    return {
+                        "index": index,
+                        "recipe": (
+                            f"{values[index]:.12g} equals the average of "
+                            f"{values[left_i]:.12g} and {values[right_i]:.12g}"
+                        ),
+                    }
     return None
 
 
 def _equals_within_rounding(value: float, average: float, raw_value: str, raw_group: list[str]) -> bool:
+    del raw_value
     if _close(value, average):
         return True
-    places = max(_decimal_places(item) for item in raw_group)
-    if places <= 0:
-        return False
-    return _close(value, round(average, places))
+    places = max((_decimal_places(item) for item in raw_group), default=0)
+    half_unit = 0.5 * (10 ** (-places) if places else 1.0)
+    return abs(value - average) <= half_unit + 1e-12
 
 
 def _decimal_places(value: str) -> int:
@@ -1398,10 +1368,13 @@ def _leftover_formulas(grid: dict[str, Any], *, sheet: str) -> list[dict[str, An
     hidden_cols = set(grid.get("hidden_cols") or [])
     sheet_hidden = str(grid.get("hidden") or "visible") not in {"", "visible"}
     random_hits: list[dict[str, Any]] = []
-    derived_hits: list[dict[str, Any]] = []
+    alert_derived: list[dict[str, Any]] = []
+    review_by_column: dict[int, list[dict[str, Any]]] = defaultdict(list)
     max_row = int(grid["max_row"])
     max_col = int(grid["max_col"])
+    blocks = _measurement_blocks(cells, max_row, max_col)
     for (row, col), formula in sorted(formulas.items()):
+        hidden = sheet_hidden or row in hidden_rows or col in hidden_cols
         record = {
             "cell": cell_ref(row, col),
             "formula": formula if formula.startswith("=") else f"={formula}",
@@ -1409,27 +1382,97 @@ def _leftover_formulas(grid: dict[str, Any], *, sheet: str) -> list[dict[str, An
             "hidden_sheet": sheet_hidden,
             "hidden_row": row in hidden_rows,
             "hidden_column": col in hidden_cols,
+            "column": col,
+            "column_label": _label_above(cells, row, col) or "",
         }
         if RANDOM_FORMULA.search(formula):
             random_hits.append(record)
             continue
         if _is_summary_formula(formula, cells, row, col, max_row, max_col):
             continue
-        if CELL_REF.search(formula):
-            derived_hits.append(record)
+        if not CELL_REF.search(formula):
+            continue
+        if hidden or _formula_depends_on_same_block(formula, row, col, blocks):
+            alert_derived.append(record)
+        else:
+            review_by_column[col].append(record)
     flags = []
     if random_hits:
-        flags.append(_formula_flag("leftover_random_formula", sheet, random_hits, "random-number"))
-    if derived_hits:
+        flags.append(_formula_flag("leftover_random_formula", sheet, random_hits, "random-number", "alert"))
+    if alert_derived:
         flags.append(
             _formula_flag(
                 "leftover_derived_formula",
                 sheet,
-                derived_hits,
+                alert_derived,
                 "derived-measurement",
+                "alert",
+            )
+        )
+    for col, hits in sorted(review_by_column.items()):
+        label = next((hit["column_label"] for hit in hits if hit["column_label"]), "")
+        flags.append(
+            _formula_flag(
+                "leftover_derived_formula",
+                sheet,
+                hits,
+                "derived-measurement",
+                "review",
+                column_label=label,
+                column=col,
             )
         )
     return flags
+
+
+def _measurement_blocks(
+    cells: dict[tuple[int, int], str],
+    max_row: int,
+    max_col: int,
+) -> list[set[tuple[int, int]]]:
+    blocks: list[set[tuple[int, int]]] = []
+    seen: set[tuple[int, int]] = set()
+    for row in range(1, max_row + 1):
+        col = 1
+        while col <= max_col:
+            if (row, col) in seen or _parse_finite(cells.get((row, col), "")) is None:
+                col += 1
+                continue
+            block: set[tuple[int, int]] = set()
+            start = col
+            while col <= max_col and _parse_finite(cells.get((row, col), "")) is not None:
+                block.add((row, col))
+                seen.add((row, col))
+                col += 1
+            if len(block) >= 3:
+                blocks.append(block)
+            elif start:
+                pass
+    return blocks
+
+
+def _formula_depends_on_same_block(
+    formula: str,
+    row: int,
+    col: int,
+    blocks: list[set[tuple[int, int]]],
+) -> bool:
+    home = next((block for block in blocks if (row, col) in block), None)
+    if home is None:
+        return False
+    for match in FORMULA_REF.finditer(formula):
+        ref_row = int(match.group("row"))
+        ref_col = _col_index_from_letters(match.group("col"))
+        if (ref_row, ref_col) in home and (ref_row, ref_col) != (row, col):
+            return True
+    return False
+
+
+def _col_index_from_letters(letters: str) -> int:
+    index = 0
+    for ch in letters:
+        index = index * 26 + (ord(ch.upper()) - 64)
+    return index
 
 
 def _is_summary_formula(
@@ -1459,7 +1502,16 @@ def _is_summary_formula(
     return False
 
 
-def _formula_flag(check: str, sheet: str, hits: list[dict[str, Any]], kind: str) -> dict[str, Any]:
+def _formula_flag(
+    check: str,
+    sheet: str,
+    hits: list[dict[str, Any]],
+    kind: str,
+    severity: str,
+    *,
+    column_label: str = "",
+    column: int | None = None,
+) -> dict[str, Any]:
     preview = []
     for hit in hits[:8]:
         hidden_bits = []
@@ -1478,20 +1530,33 @@ def _formula_flag(check: str, sheet: str, hits: list[dict[str, Any]], kind: str)
     )
     if total_hidden:
         hidden_note = f" {total_hidden} of these cells are on a hidden sheet, row or column."
+    column_note = ""
+    if column is not None:
+        letter = cell_ref(1, column)[:-1]
+        label_bit = f" ({column_label})" if column_label else ""
+        column_note = f" Column {letter}{label_bit}."
+    review_note = " Review these derived formulas before keeping them." if severity == "review" else ""
     message = (
         f"Sheet {sheet!r} has {len(hits)} leftover {kind} formula(s): "
         + "; ".join(preview)
         + extra
         + "."
+        + column_note
         + hidden_note
+        + review_note
         + " Ordinary summary formulas are not listed."
     )
     return _flag(
         check,
-        "alert",
+        severity,
         message,
         matching_points=len(hits),
-        details={"sheet": sheet, "cells": hits[:40], "hidden_count": total_hidden},
+        details={
+            "sheet": sheet,
+            "cells": hits[:40],
+            "hidden_count": total_hidden,
+            "column_label": column_label,
+        },
     )
 
 

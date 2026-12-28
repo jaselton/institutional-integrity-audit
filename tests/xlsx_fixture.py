@@ -13,7 +13,7 @@ def write_xlsx(
     *,
     row_numbers: dict[str, list[int]] | None = None,
     chart_sheets: set[str] | None = None,
-    formulas: dict[str, dict[tuple[int, int], str]] | None = None,
+    formulas: dict[str, dict[tuple[int, int], str | dict[str, str]]] | None = None,
     hidden_sheets: set[str] | None = None,
     hidden_rows: dict[str, set[int]] | None = None,
     hidden_cols: dict[str, set[int]] | None = None,
@@ -128,7 +128,7 @@ def _sheet(
     rows: list[list[str]],
     row_numbers: list[int] | None = None,
     *,
-    formulas: dict[tuple[int, int], str] | None = None,
+    formulas: dict[tuple[int, int], str | dict[str, str]] | None = None,
     hidden_rows: set[int] | None = None,
     hidden_cols: set[int] | None = None,
 ) -> str:
@@ -160,7 +160,7 @@ def _sheet(
 def _row_xml(
     row_index: int,
     row: list[str],
-    formulas: dict[tuple[int, int], str],
+    formulas: dict[tuple[int, int], str | dict[str, str]],
     hidden_rows: set[int],
 ) -> str:
     cells = []
@@ -176,14 +176,29 @@ def _row_xml(
     return f'<row r="{row_index}"{hidden_attr}>{"".join(cells)}</row>'
 
 
-def _cell_xml(ref: str, value: str, formula: str) -> str:
-    formula_xml = f"<f>{escape(formula.lstrip('='))}</f>" if formula else ""
-    if formula and (value == "" or _looks_numeric(value)):
+def _cell_xml(ref: str, value: str, formula: str | dict[str, str]) -> str:
+    formula_xml = _formula_xml(formula)
+    has_formula = bool(formula)
+    if has_formula and (value == "" or _looks_numeric(value)):
         cached = f"<v>{escape(value)}</v>" if value else ""
         return f'<c r="{ref}">{formula_xml}{cached}</c>'
     if value == "":
         return f'<c r="{ref}">{formula_xml}</c>'
     return f'<c r="{ref}" t="inlineStr">{formula_xml}<is><t>{escape(str(value))}</t></is></c>'
+
+
+def _formula_xml(formula: str | dict[str, str]) -> str:
+    if not formula:
+        return ""
+    if isinstance(formula, dict):
+        shared = escape(formula.get("si", "0"))
+        text = escape((formula.get("formula") or "").lstrip("="))
+        ref = formula.get("ref")
+        ref_attr = f' ref="{escape(ref)}"' if ref else ""
+        if text:
+            return f'<f t="shared" si="{shared}"{ref_attr}>{text}</f>'
+        return f'<f t="shared" si="{shared}"/>'
+    return f"<f>{escape(str(formula).lstrip('='))}</f>"
 
 
 def _looks_numeric(value: str) -> bool:
