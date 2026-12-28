@@ -39,8 +39,10 @@ Check spreadsheets and tables with `integrity-audit sheets path/to/table.csv` fo
 - columns or series that differ by a fixed offset or ratio, or by a constant offset and scale;
 - a later segment copied from an earlier segment;
 - identical decimal endings across supposedly independent values;
-- impossible values, and reported means that can't come from the stated sample size.
-For a workbook, run `integrity-audit sheets path/to/workbook.xlsx` so every worksheet is checked, including horizontal runs and row 1. The command reports real cell references and nearby labels, and lists empty or chart sheets that were skipped. Rule out repeated axes, index rows, shared controls, covariates reused across panels, unit conversions and values that are equal by definition. Recompute every flag from the original file before keeping it, and record the exact transformation that reproduces it.
+- impossible values, and reported means that can't come from the stated sample size;
+- a replicate that is exactly the average of the other two in its group, within rounding, repeated across several groups or along a whole series;
+- leftover formulas in cells presented as measurements, such as `RAND`, `RANDBETWEEN` or `RANDARRAY`, or a formula deriving one supposedly independent value from another.
+For a workbook, run `integrity-audit sheets path/to/workbook.xlsx` so every worksheet is checked, including horizontal runs, row 1, hidden sheets, hidden rows and hidden columns, midpoint-replicate patterns, and leftover formulas. The command reports real cell references and nearby labels, and lists empty or chart sheets that were skipped. Rule out repeated axes, index rows, shared controls, covariates reused across panels, unit conversions, values that are equal by definition, a column or row that is labeled or used as a mean, low-precision integers that land on a midpoint by chance, and ordinary summary formulas such as a labeled mean or standard deviation. Recompute every flag from the original file before keeping it, and record the exact transformation that reproduces it.
 
 ## 7. Seeded-RNG screen
 - Run the seeded-RNG screen in `docs/rng.md` on the source data, then tables and figures. Use `integrity-audit rng path/to/source-data --margin-bits auto`.
@@ -53,12 +55,15 @@ For a workbook, run `integrity-audit sheets path/to/workbook.xlsx` so every work
 ## 9. Image checks (optional)
 Only if the owner asks, follow the image checks in `docs/image-checks.md`.
 
-## 10. Across a researcher's papers
+## 10. Chart-trace checks
+Compare plotted traces in the paper's charts, such as kinetic curves, spectra, flow-cytometry histograms and survival curves, following `docs/chart-traces.md` and the chart-trace checks in `docs/audit.md`. Use the source data when it exists. Isolate each trace, look for shifted, stretched, flipped or recolored copies, and rule out shared controls, smooth fitted curves that look alike by nature, and reuse the legend discloses. Look at every candidate overlaid and side by side. Treat a match taken only from a plot image as approximate.
+
+## 11. Across a researcher's papers
 - Look across the researcher's papers for repeated patterns: the same anomaly in several papers, reused data or panels presented as new, or the same sample described differently in different papers.
 - Note whether a pattern appears in papers where the researcher is first or last author, or only as a middle co-author. Being a co-author is not responsibility.
 - Check linked grants with the grant-deep-dive skill (`skills/grant-deep-dive/SKILL.md`) if the owner wants funding context.
 
-## 11. Grade and evidence card
+## 12. Grade and evidence card
 Grade each kept finding as in `docs/audit.md`: strong, moderate, weak, or dropped.
 
 Write one evidence card per kept finding:
@@ -71,7 +76,7 @@ Write one evidence card per kept finding:
 - verification steps performed, and notices or author responses;
 - the author's position, linked grants, and the grade.
 
-## 12. Report
+## 13. Report
 - For one paper, the evidence cards and a short summary of what was checked and what couldn't be checked.
 - For a researcher, a summary chart in the house style (`docs/chart.md`, `integrity-audit chart`) with counts only, the evidence cards, and coverage: papers found, papers with usable data, papers checked, sources that were unavailable, and what remains.
 - List open questions that only unpublished records could answer, and use the records-request-emails skill (`skills/records-request-emails/SKILL.md`) if the owner wants a draft request.

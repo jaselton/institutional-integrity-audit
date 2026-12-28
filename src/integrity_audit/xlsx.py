@@ -28,6 +28,7 @@ def read_xlsx_grid(path: str | Path, sheet: str | None = None) -> dict[str, obje
     """Return every cell keyed by its real spreadsheet row and column.
 
     Row 1 is included. Blank rows omitted from the XML keep their row numbers.
+    Formulas, hidden rows and hidden columns are included when present.
     """
     file_path = Path(path)
     archive = _open_xlsx(file_path)
@@ -37,7 +38,11 @@ def read_xlsx_grid(path: str | Path, sheet: str | None = None) -> dict[str, obje
             return {
                 "name": entry["name"],
                 "kind": entry["kind"],
+                "hidden": entry.get("hidden", "visible"),
                 "cells": {},
+                "formulas": {},
+                "hidden_rows": [],
+                "hidden_cols": [],
                 "max_row": 0,
                 "max_col": 0,
                 "empty": True,
@@ -45,15 +50,26 @@ def read_xlsx_grid(path: str | Path, sheet: str | None = None) -> dict[str, obje
         shared = _shared_strings(archive)
         root = ET.fromstring(archive.read(entry["path"]))
         cells: dict[tuple[int, int], str] = {}
+        formulas: dict[tuple[int, int], str] = {}
+        hidden_rows: set[int] = set()
+        hidden_cols = _hidden_columns(root)
+        shared_formulas: dict[str, str] = {}
         max_row = 0
         max_col = 0
         next_row = 1
         for row in root.findall("m:sheetData/m:row", NS):
             row_number = _row_number(row.get("r"), next_row)
             next_row = row_number + 1
+            if _is_hidden(row.get("hidden")):
+                hidden_rows.add(row_number)
             for cell in row.findall("m:c", NS):
                 ref = cell.get("r") or ""
                 col = _col_index(ref) + 1
+                formula = _cell_formula(cell, shared_formulas)
+                if formula:
+                    formulas[(row_number, col)] = formula
+                    max_row = max(max_row, row_number)
+                    max_col = max(max_col, col)
                 value = _cell_value(cell, shared)
                 if value == "":
                     continue
@@ -63,10 +79,14 @@ def read_xlsx_grid(path: str | Path, sheet: str | None = None) -> dict[str, obje
         return {
             "name": entry["name"],
             "kind": "worksheet",
+            "hidden": entry.get("hidden", "visible"),
             "cells": cells,
+            "formulas": formulas,
+            "hidden_rows": sorted(hidden_rows),
+            "hidden_cols": sorted(hidden_cols),
             "max_row": max_row,
             "max_col": max_col,
-            "empty": not cells,
+            "empty": not cells and not formulas,
         }
 
 
@@ -151,7 +171,8 @@ def _sheet_entries(archive: zipfile.ZipFile) -> list[dict[str, str]]:
             kind = "chartsheet"
         elif rel_type and "worksheet" not in rel_type:
             kind = "other"
-        entries.append({"name": name, "kind": kind, "path": path})
+        hidden = (sheet.get("state") or "visible").strip() or "visible"
+        entries.append({"name": name, "kind": kind, "path": path, "hidden": hidden})
     return entries
 
 
@@ -174,6 +195,41 @@ def _row_number(raw: str | None, fallback: int) -> int:
     if raw and raw.isdigit():
         return int(raw)
     return fallback
+
+
+def _is_hidden(raw: str | None) -> bool:
+    return (raw or "").strip().lower() in {"1", "true"}
+
+
+def _hidden_columns(root: ET.Element) -> set[int]:
+    hidden: set[int] = set()
+    for col in root.findall("m:cols/m:col", NS):
+        if not _is_hidden(col.get("hidden")):
+            continue
+        try:
+            start = int(col.get("min") or "0")
+            end = int(col.get("max") or start)
+        except ValueError:
+            continue
+        if start < 1:
+            continue
+        hidden.update(range(start, end + 1))
+    return hidden
+
+
+def _cell_formula(cell: ET.Element, shared_formulas: dict[str, str]) -> str:
+    node = cell.find("m:f", NS)
+    if node is None:
+        return ""
+    text = (node.text or "").strip()
+    formula_type = (node.get("t") or "").strip().lower()
+    shared_index = node.get("si")
+    if formula_type == "shared" and shared_index is not None:
+        if text:
+            shared_formulas[shared_index] = text
+            return text
+        return shared_formulas.get(shared_index, "")
+    return text
 
 
 def _cell_value(cell: ET.Element, shared: list[str]) -> str:

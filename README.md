@@ -51,7 +51,7 @@ The same skill files live in `skills/`, `.claude/skills/`, `.cursor/skills/` and
 | [integrity-state-pir](skills/integrity-state-pir/SKILL.md) | Draft a request to a state or local government body under that state's public-records law. |
 | [integrity-records-request](skills/integrity-records-request/SKILL.md) | Draft an informal copy request to a clerk, court, recorder, archives, library or similar office. |
 
-The seeded-RNG screen is in [docs/rng.md](docs/rng.md). Data hygiene checks are in [docs/hygiene.md](docs/hygiene.md). House-style charts are in [docs/chart.md](docs/chart.md).
+The seeded-RNG screen is in [docs/rng.md](docs/rng.md). Data hygiene checks are in [docs/hygiene.md](docs/hygiene.md). House-style charts are in [docs/chart.md](docs/chart.md). Chart-trace checks are in [docs/chart-traces.md](docs/chart-traces.md).
 
 ## Grant deep dives, research deep dives, and records-request drafts
 
@@ -108,7 +108,7 @@ The owner chooses the scope. The same checks and the same evidence bar apply to 
 ## What it can and cannot show
 It can collect public publication, notice, and grant records; flag candidate numeric anomalies; and organize evidence cards and a private report.
 
-It cannot prove intent, assign responsibility, or show that a paper is clean. A miss is not proof. Digitized plots are approximate. Image matching, if turned on, produces many false alarms.
+It cannot prove intent, assign responsibility, or show that a paper is clean. A miss is not proof. Digitized plots and chart traces taken only from a plot image are approximate. Image matching, if turned on, produces many false alarms.
 
 ## Three scopes
 1. **Institution.** Resolve the institution, pull the public staff directory, and group people by department.
@@ -121,9 +121,12 @@ Default years are each person's full publication history, including work from be
 - Public retraction and correction notices, including Retraction Watch records in Crossref. Lookups run in batches; a failed lookup is reported as unresolved, not as a missing record
 - NSF and NIH awards, plus grants acknowledged on papers
 - Spreadsheet duplicates, fixed offsets and ratios, offset-and-scale copies, repeated segments, and identical decimal endings. A workbook is checked on every sheet, including identical value blocks that appear on different sheets
+- Midpoint replicates, where one value in a group of three is the average of the other two, repeated across several groups or along a series
+- Leftover workbook formulas, including random-number formulas and formulas that derive one supposedly independent measurement from another. Hidden sheets, rows and columns are included. Ordinary summary formulas are benign
 - Impossible values, sample-count mismatches, and recomputed p-values
 - External replication against a suitable public dataset, when one exists
 - Seeded-RNG matches, by calling upstream [rngdetect](https://github.com/The-Metascience-Observatory/metascience-observatory-rng-detector)
+- Chart-trace comparison for kinetic curves, spectra, flow-cytometry histograms and survival curves, especially when a chart has no source data
 - Optional image-pair review, off by default
 
 ## Data sources
@@ -213,7 +216,7 @@ integrity-audit rng-recipe examples/example-university/data/rng_series.csv --gen
 integrity-audit chart examples/example-university/chart-spec.json --out /tmp/example-university-chart.svg
 ```
 
-`A000000000` is a placeholder. The Example University names and DOIs are fictional. Live `notices` on those DOIs will not find a real record. `integrity-audit notices` looks up Crossref in batches of 20 DOIs, retries a failed batch, and lists unresolved DOIs separately from records that were not found. `integrity-audit sheets` on an `.xlsx` workbook checks every worksheet unless `--sheet` names one. It reports identical row or column blocks with real cell references and nearby labels, and lists empty or chart sheets that were skipped.
+`A000000000` is a placeholder. The Example University names and DOIs are fictional. Live `notices` on those DOIs will not find a real record. `integrity-audit notices` looks up Crossref in batches of 20 DOIs, retries a failed batch, and lists unresolved DOIs separately from records that were not found. `integrity-audit sheets` on an `.xlsx` workbook checks every worksheet unless `--sheet` names one. It reports identical row or column blocks with real cell references and nearby labels, midpoint-replicate patterns, leftover formulas, and lists empty or chart sheets that were skipped.
 
 Copy-paste prompts: [examples/prompts](examples/prompts/), including a grant deep dive, a single-paper deep dive, and a records-request draft.
 

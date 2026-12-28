@@ -3,8 +3,10 @@
 ## Prompt
 
 ```
-Screen this spreadsheet for duplicated rows or columns, fixed offsets or ratios, offset-and-scale copies, repeated segments, identical decimal endings, and impossible values.
-If this is a workbook, check every sheet and compare blocks of values across sheets, especially where the same values carry different condition labels.
+Screen this spreadsheet for duplicated rows or columns, fixed offsets or ratios, offset-and-scale copies, repeated segments, identical decimal endings, impossible values, midpoint replicates, and leftover formulas.
+If this is a workbook, check every sheet, including hidden sheets, rows and columns, and compare blocks of values across sheets, especially where the same values carry different condition labels.
+Look for a replicate that is exactly the average of the other two in its group, within rounding, repeated across several groups or along a whole series. Rule out a labeled mean and coarse integers.
+Open the workbook with formulas visible. Flag RAND, RANDBETWEEN or RANDARRAY, and formulas that derive one supposedly independent measurement from another. Ordinary AVERAGE or STDEV formulas are benign.
 Before keeping a duplicate, rule out repeated axes, index rows, shared controls, covariates reused across panels, unit conversions and values equal by definition.
 Recompute every flag from the original file.
 Report candidate numeric anomalies only. Do not claim intent.

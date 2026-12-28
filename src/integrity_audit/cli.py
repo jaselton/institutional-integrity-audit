@@ -98,7 +98,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sheets = sub.add_parser(
         "sheets",
-        help="Check a spreadsheet for numeric anomalies. Workbooks are checked on every sheet unless --sheet is set.",
+        help=(
+            "Check a spreadsheet for numeric anomalies, including midpoint replicates "
+            "and leftover formulas. Workbooks are checked on every sheet unless --sheet is set."
+        ),
     )
     sheets.add_argument("path")
     sheets.add_argument("--sheet", help="Check only this worksheet in an .xlsx file. Default: every sheet.")
