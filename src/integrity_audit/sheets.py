@@ -33,7 +33,7 @@ SUMMARY_NAMES = re.compile(
     re.I,
 )
 REPLICATE_NAMES = re.compile(
-    r"(rep(licate)?s?[_-]?\d+|trial[_-]?\d+|obs(ervation)?[_-]?\d+|meas(urement)?[_-]?\d+)",
+    r"(?:rep(?:licate)?s?|trial|obs(?:ervation)?|meas(?:urement)?|\br)[_-]?\d+",
     re.I,
 )
 RANDOM_FORMULA = re.compile(r"\b(RAND|RANDBETWEEN|RANDARRAY)\s*\(", re.I)
@@ -60,7 +60,7 @@ REVIEW_BEFORE_KEEPING = [
     "low-precision integers that land on a midpoint by chance",
     "ordinary summary formulas such as a labeled mean or standard deviation",
 ]
-MIN_MIDPOINT_GROUPS = 3
+MIN_MIDPOINT_GROUPS = 4
 MIDPOINT_SHARE = 0.8
 CROSS_SHEET_FLAG_LIMIT = 50
 MIN_DISTINCT = 3
@@ -1136,26 +1136,24 @@ def _collect_vertical_blocks(
     precision: dict[int, int],
 ) -> list[dict[str, Any]]:
     block_hits: dict[tuple[Any, ...], dict[str, Any]] = {}
+    seen_triplets: set[tuple[Any, ...]] = set()
     for col in range(1, max_col + 1):
         if col in skip_cols:
             continue
         runs = _numeric_runs_along(cells, "vertical", col, range(1, max_row + 1), skip_rows)
         for run in runs:
             run_values = [item[3] for item in run]
-            if len(run) > 3 and (_constant_step(run_values) or _looks_like_axis("", run_values)):
+            if _monotonic_design_series(run_values):
                 continue
             if _nearly_identical(run_values, [item[2] for item in run]):
                 continue
-            for group in _candidate_groups(run, orientation="vertical"):
+            for group in _vertical_aligned_triples(run):
+                values = tuple(round(item[3], 9) for item in group)
                 row_key = tuple(item[0] for item in group)
-                _record_group_match(
-                    block_hits,
-                    group,
-                    key=("col", col),
-                    sheet=sheet,
-                    kind="vertical_block",
-                    precision=precision,
-                )
+                evidence = (row_key, values)
+                if evidence in seen_triplets:
+                    continue
+                seen_triplets.add(evidence)
                 _record_group_match(
                     block_hits,
                     group,
@@ -1165,6 +1163,36 @@ def _collect_vertical_blocks(
                     precision=precision,
                 )
     return _flags_from_block_hits(block_hits, sheet=sheet)
+
+
+def _vertical_aligned_triples(
+    run: list[tuple[int, int, str, float]],
+) -> list[list[tuple[int, int, str, float]]]:
+    if len(run) < 3:
+        return []
+    groups = []
+    for start in range(0, len(run) - 2, 3):
+        group = run[start : start + 3]
+        if len(group) < 3:
+            break
+        rows = [item[0] for item in group]
+        if rows[-1] - rows[0] != 2:
+            continue
+        groups.append(group)
+    return groups
+
+
+def _monotonic_design_series(values: list[float]) -> bool:
+    if len(values) < 3:
+        return False
+    if _constant_step(values) or _looks_like_axis("", values):
+        return True
+    distinct = {round(value, 9) for value in values}
+    if len(distinct) <= max(3, len(values) // 3):
+        increasing = all(values[index] >= values[index - 1] - 1e-12 for index in range(1, len(values)))
+        decreasing = all(values[index] <= values[index - 1] + 1e-12 for index in range(1, len(values)))
+        return increasing or decreasing
+    return False
 
 
 def _record_group_match(
@@ -1333,8 +1361,12 @@ def _score_column_groups(
                 group.append((row, col, raw, parsed))
             if missing or len(group) < 3:
                 continue
-            if len(group) > 3 and len(group) % 3 == 0:
+            if len(group) == 3:
+                parts = [group]
+            elif len(group) % 3 == 0:
                 parts = [group[index : index + 3] for index in range(0, len(group), 3)]
+            elif 4 <= len(group) <= 8:
+                parts = [group[index : index + 3] for index in range(0, len(group) - 2)]
             else:
                 parts = [group]
             for part in parts:
@@ -1530,7 +1562,9 @@ def _column_precision(cells: dict[tuple[int, int], str], col: int, max_row: int)
         places.append(_decimal_places(raw))
     if not places:
         return 0
-    return max(places)
+    counts = Counter(places)
+    robust = [place for place, count in counts.items() if count >= 2 or count == len(places)]
+    return max(robust) if robust else max(places)
 
 
 def _chance_midpoint_rate(values: list[float], places: list[int]) -> float:
@@ -1562,9 +1596,18 @@ def _column_looks_like_axis(cells: dict[tuple[int, int], str], col: int, max_row
             labels.append(text)
         else:
             values.append(parsed)
-    if any(AXIS_NAMES.search(label) for label in labels):
+    if any(AXIS_NAMES.search(label) for label in labels) and _axis_values(values):
         return True
-    return _looks_like_axis(labels[0] if labels else "", values)
+    return _looks_like_axis("", values)
+
+
+def _axis_values(values: list[float]) -> bool:
+    if len(values) < 3:
+        return False
+    if _looks_like_axis("", values):
+        return True
+    distinct = {round(value, 9) for value in values}
+    return len(distinct) <= max(3, len(values) // 3)
 
 
 def _row_or_col_is_mean(
@@ -1636,21 +1679,21 @@ def _equals_within_rounding(value: float, average: float, places: list[int]) -> 
     return abs(value - average) <= half_unit + 1e-9
 
 
-def _decimal_places(value: str) -> int:
-    text = value.strip().replace(",", "")
+def _normalize_numeric_text(value: str) -> str:
+    parsed = _parse_finite(value)
+    if parsed is None:
+        return value.strip()
+    text = f"{parsed:.12g}"
     if "e" in text.lower():
-        try:
-            text = f"{float(text):.12f}".rstrip("0")
-        except ValueError:
-            return 0
+        text = f"{parsed:.12f}".rstrip("0").rstrip(".")
+    return text
+
+
+def _decimal_places(value: str) -> int:
+    text = _normalize_numeric_text(value).replace(",", "")
     if "." not in text:
         return 0
     frac = re.sub(r"[^0-9].*$", "", text.split(".", 1)[1])
-    if len(frac) > 6:
-        trimmed = frac.rstrip("0")
-        if len(trimmed) <= 6:
-            return len(trimmed)
-        return 6
     return len(frac)
 
 
@@ -1715,20 +1758,38 @@ def _leftover_formulas(grid: dict[str, Any], *, sheet: str) -> list[dict[str, An
                 "alert",
             )
         )
-    for col, hits in sorted(review_by_column.items()):
-        label = next((hit["column_label"] for hit in hits if hit["column_label"]), "")
-        flags.append(
-            _formula_flag(
-                "leftover_derived_formula",
-                sheet,
-                hits,
-                "derived-measurement",
-                "review",
-                column_label=label,
-                column=col,
-            )
-        )
+    if review_by_column:
+        review_hits = [hit for col in sorted(review_by_column) for hit in review_by_column[col]]
+        flags.append(_review_formula_flag(sheet, review_by_column, review_hits))
     return flags
+
+
+def _review_formula_flag(
+    sheet: str,
+    review_by_column: dict[int, list[dict[str, Any]]],
+    hits: list[dict[str, Any]],
+) -> dict[str, Any]:
+    columns = []
+    for col in sorted(review_by_column):
+        label = next((hit["column_label"] for hit in review_by_column[col] if hit["column_label"]), "")
+        letter = cell_ref(1, col)[:-1]
+        columns.append(f"{letter} ({label})" if label else letter)
+    preview = "; ".join(
+        f"{hit['cell']} {hit['formula']}" for hit in hits[:8]
+    )
+    extra = "" if len(hits) <= 8 else f" and {len(hits) - 8} more"
+    message = (
+        f"Sheet {sheet!r} has {len(hits)} derived formula(s) to review in columns "
+        + ", ".join(columns)
+        + f": {preview}{extra}. Ordinary summary formulas are not listed."
+    )
+    return _flag(
+        "leftover_derived_formula",
+        "review",
+        message,
+        matching_points=len(hits),
+        details={"sheet": sheet, "cells": hits[:40], "columns": columns},
+    )
 
 
 def _replicate_formula_blocks(
@@ -1742,20 +1803,86 @@ def _replicate_formula_blocks(
         if _column_looks_like_axis(cells, col, max_row)
         or _row_or_col_is_mean(cells, row=None, col=col, max_row=max_row)
     }
-    groups = _labeled_replicate_groups(cells, max_row, max_col, skip_cols)
-    header = _header_row(cells, max_row, max_col) or 0
     blocks = []
-    for cols in groups:
-        cells_in_block: set[tuple[int, int]] = set()
-        values: list[float] = []
-        for row in range(header + 1, max_row + 1):
-            for col in cols:
-                cells_in_block.add((row, col))
-                parsed = _parse_finite(cells.get((row, col), ""))
-                if parsed is not None:
-                    values.append(parsed)
-        blocks.append({"cols": set(cols), "cells": cells_in_block, "values": values})
+    for header, end_row in _table_spans(cells, max_row, max_col):
+        groups = _labeled_replicate_groups_at(cells, header, end_row, max_col, skip_cols)
+        for cols in groups:
+            cells_in_block: set[tuple[int, int]] = set()
+            values: list[float] = []
+            for row in range(header + 1, end_row + 1):
+                for col in cols:
+                    cells_in_block.add((row, col))
+                    parsed = _parse_finite(cells.get((row, col), ""))
+                    if parsed is not None:
+                        values.append(parsed)
+            blocks.append(
+                {
+                    "cols": set(cols),
+                    "cells": cells_in_block,
+                    "values": values,
+                    "start": header + 1,
+                    "end": end_row,
+                }
+            )
     return blocks
+
+
+def _table_spans(
+    cells: dict[tuple[int, int], str],
+    max_row: int,
+    max_col: int,
+) -> list[tuple[int, int]]:
+    headers = []
+    for row in range(1, max_row + 1):
+        labels = 0
+        numbers = 0
+        for col in range(1, max_col + 1):
+            text = cells.get((row, col), "").strip()
+            if not text:
+                continue
+            if _parse_finite(text) is None:
+                labels += 1
+            else:
+                numbers += 1
+        if labels >= 2 and labels >= numbers:
+            headers.append(row)
+    spans = []
+    for index, header in enumerate(headers):
+        limit = headers[index + 1] - 1 if index + 1 < len(headers) else max_row
+        end = header
+        blank_run = 0
+        for row in range(header + 1, limit + 1):
+            empty = all(not cells.get((row, col), "").strip() for col in range(1, max_col + 1))
+            if empty:
+                blank_run += 1
+                if blank_run >= 1 and end > header:
+                    break
+                continue
+            blank_run = 0
+            end = row
+        if end > header:
+            spans.append((header, end))
+    return spans
+
+
+def _labeled_replicate_groups_at(
+    cells: dict[tuple[int, int], str],
+    header_row: int,
+    end_row: int,
+    max_col: int,
+    skip_cols: set[int],
+) -> list[list[int]]:
+    del end_row
+    labels = [cells.get((header_row, col), "").strip() for col in range(1, max_col + 1)]
+    groups: list[list[int]] = []
+    named: dict[str, list[int]] = defaultdict(list)
+    for index, label in enumerate(labels, start=1):
+        if index in skip_cols or not REPLICATE_NAMES.search(label or ""):
+            continue
+        stem = REPLICATE_NAMES.sub("", label).strip("_- ") or "replicate"
+        named[stem.lower()].append(index)
+    groups.extend(cols for cols in named.values() if len(cols) >= 3)
+    return groups
 
 
 def _formula_derives_replicate(
@@ -1765,20 +1892,28 @@ def _formula_derives_replicate(
     cells: dict[tuple[int, int], str],
     blocks: list[dict[str, Any]],
 ) -> bool:
-    home = next((block for block in blocks if col in block["cols"]), None)
+    home = next(
+        (
+            block
+            for block in blocks
+            if col in block["cols"] and block["start"] <= row <= block["end"]
+        ),
+        None,
+    )
     if home is None:
         return False
-    referenced_same = False
     for match in FORMULA_REF.finditer(formula):
+        ref_row = int(match.group("row"))
         ref_col = _col_index_from_letters(match.group("col"))
-        if ref_col in home["cols"] and ref_col != col:
-            referenced_same = True
-            break
-    if referenced_same:
-        return True
+        if (
+            ref_col in home["cols"]
+            and ref_col != col
+            and home["start"] <= ref_row <= home["end"]
+        ):
+            return True
     values = home["values"]
     if len(values) >= 3 and _nearly_identical(values, [str(value) for value in values]):
-        return True
+        return (row, col) in home["cells"]
     return False
 
 

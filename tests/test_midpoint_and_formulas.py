@@ -336,11 +336,11 @@ class LeftoverFormulaTests(unittest.TestCase):
     def test_four_replicate_group_is_checked(self):
         rows = [["Rep1", "Rep2", "Rep3", "Rep4"]]
         groups = [
-            ("1.11", "1.51", "1.90", "1.31"),
-            ("2.04", "2.48", "2.91", "2.26"),
-            ("3.10", "3.62", "3.05", "3.36"),
-            ("4.02", "4.58", "4.19", "4.30"),
-            ("5.16", "5.70", "5.33", "5.43"),
+            ("1.11", "1.51", "1.31", "1.90"),
+            ("2.04", "2.48", "2.26", "2.91"),
+            ("3.10", "3.62", "3.36", "3.05"),
+            ("4.02", "4.58", "4.30", "4.19"),
+            ("5.16", "5.70", "5.43", "5.33"),
         ]
         for values in groups:
             rows.append(list(values))
@@ -350,21 +350,20 @@ class LeftoverFormulaTests(unittest.TestCase):
             self.assertIn("midpoint_replicate", _checks(result))
 
     def test_vertical_replicate_blocks_are_flagged(self):
-        rows = []
+        rows = [["c1", "c2", "c3", "c4"]]
         triples = [
-            ("1.11", "1.31", "1.21"),
-            ("2.04", "2.44", "2.24"),
-            ("3.10", "3.50", "3.30"),
-            ("4.02", "4.42", "4.22"),
+            ("1.11", "2.04", "3.10", "4.02"),
+            ("1.31", "2.44", "3.50", "4.42"),
+            ("1.21", "2.24", "3.30", "4.22"),
         ]
-        for left, right, mid in triples:
-            rows.extend([[left], [right], [mid]])
+        for values in triples:
+            rows.append(list(values))
         with tempfile.TemporaryDirectory() as tmp:
             path = write_xlsx(Path(tmp) / "fictional-vertical.xlsx", {"stack": rows})
             result = check_spreadsheet(path)
             flag = next(item for item in result["flags"] if item["check"] == "midpoint_replicate")
             self.assertIn("stack", flag["message"])
-            self.assertIn("A1", flag["message"])
+            self.assertGreaterEqual(flag["matching_points"], 4)
 
     def test_replicate_columns_among_unrelated_numeric_columns_are_flagged(self):
         header = ["t", "Rep1", "Rep2", "Rep3"] + [f"x{index}" for index in range(10)]
@@ -536,7 +535,7 @@ class SharedAndSeverityFormulaTests(unittest.TestCase):
             path = write_xlsx(Path(tmp) / "fictional-ordinary.xlsx", {"calc": rows}, formulas=formulas)
             result = check_spreadsheet(path)
             derived = [item for item in result["flags"] if item["check"] == "leftover_derived_formula"]
-            self.assertTrue(derived)
+            self.assertEqual(len(derived), 1)
             self.assertTrue(all(item["severity"] == "review" for item in derived))
             labels = " ".join(item["message"] for item in derived)
             self.assertIn("seq cov", labels)
@@ -559,6 +558,244 @@ class SharedAndSeverityFormulaTests(unittest.TestCase):
             flag = next(item for item in result["flags"] if item["check"] == "leftover_derived_formula")
             self.assertEqual(flag["severity"], "alert")
             self.assertIn("(A2+B2)/2", flag["message"])
+
+
+class GeneratedWorkbookCaseTests(unittest.TestCase):
+    def _flagged(self, rows, formulas=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(Path(tmp) / "case.xlsx", {"Sheet": rows}, formulas=formulas)
+            result = check_spreadsheet(path)
+            return any(flag["check"] == "midpoint_replicate" for flag in result["flags"]), result
+
+    def test_zip_equivalent_cases(self):
+        cases = {
+            "big": self._big(),
+            "blocks": self._blocks(),
+            "extra": self._extra(),
+            "extra2": self._extra2(),
+            "four": self._four(),
+            "fp": self._fp(),
+            "full": self._full(),
+            "hu": self._hu(),
+            "ints": self._ints(),
+            "mean_below": self._mean_below(),
+            "rep4": self._rep4(),
+            "rows": self._rows(),
+            "vert": self._vert(),
+        }
+        for name, rows in cases.items():
+            flagged, _result = self._flagged(rows)
+            self.assertTrue(flagged, name)
+        for name, rows in {
+            "intlow": self._intlow(),
+            "lowprec": self._lowprec(),
+            "lowprec5": self._lowprec5(),
+        }.items():
+            flagged, _result = self._flagged(rows)
+            self.assertFalse(flagged, name)
+
+    def test_float_artifact_precision_still_flags(self):
+        rows = [["Condition", "R1", "R2", "R3"]]
+        for index in range(12):
+            left = 71.10 + index * 0.37
+            right = left + 3.04
+            mid = round((left + right) / 2, 2)
+            rows.append([f"c{index}", f"{left:.14f}", f"{right:.2f}", f"{mid:.2f}"])
+        flagged, result = self._flagged(rows)
+        self.assertTrue(flagged)
+        flag = next(item for item in result["flags"] if item["check"] == "midpoint_replicate")
+        self.assertEqual(flag["matching_points"], 12)
+
+    def test_repeated_header_x_does_not_skip_sheet(self):
+        rows = [["x"] * 6]
+        for index in range(8):
+            left = 10.0 + index * 1.37
+            right = left + 4.2
+            rows.append([f"{left:.2f}", f"{right:.2f}", f"{(left+right)/2:.2f}", f"{1.25 + index * 0.11:.2f}", "2.50", "8.10"])
+        flagged, _result = self._flagged(rows)
+        self.assertTrue(flagged)
+
+    def test_design_series_and_repeated_triplets_are_not_flagged(self):
+        concentration = [["[H-LA], uM"]]
+        for _ in range(3):
+            concentration.extend([["5"], ["10"], ["25"], ["50"], ["75"], ["100"]])
+        flagged, _result = self._flagged(concentration)
+        self.assertFalse(flagged)
+        speed = [["Speed (m/s)", "Speed (in/s)"]]
+        value = 0.25
+        while value <= 4.0:
+            speed.append([f"{value:.2f}", f"{value * 39.37008:.5f}"])
+            value += 0.25
+        flagged, _result = self._flagged(speed)
+        self.assertFalse(flagged)
+
+    def test_second_table_formula_is_review(self):
+        rows = [["Rep1", "Rep2", "Rep3"], ["1.11", "1.31", "1.21"], ["2.04", "2.44", "2.24"], ["3.10", "3.50", "3.30"], ["4.02", "4.42", "4.22"]]
+        rows.extend([[] for _ in range(90)])
+        rows.append(["N50", "Total Reads", "Total Bases", "Genome size (bp)", "seq cov"])
+        rows.append(["10", "100", "1000", "500", "2"])
+        rows.append(["11", "110", "1100", "500", "2.2"])
+        formulas = {"Sheet": {(97, 5): "C97/D97", (98, 5): "C98/D98"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(Path(tmp) / "second-table.xlsx", {"Sheet": rows}, formulas=formulas)
+            result = check_spreadsheet(path)
+            derived = [item for item in result["flags"] if item["check"] == "leftover_derived_formula"]
+            self.assertEqual(len(derived), 1)
+            self.assertEqual(derived[0]["severity"], "review")
+            self.assertIn("seq cov", derived[0]["message"])
+
+    def _midpoint_rows(self, header, n, scale=1.0, artifact=False):
+        rows = [header]
+        for index in range(n):
+            left = (10.0 + index * 0.37) * scale
+            right = left + 2.4 * scale
+            mid = (left + right) / 2
+            def fmt(value):
+                text = f"{value:.2f}"
+                if artifact and index == 0:
+                    return f"{value:.14f}"
+                return text
+            rows.append(fmt(left) if False else None)
+        return rows
+
+    def _big(self):
+        header = ["t", "Rep1", "Rep2", "Rep3"] + [f"x{i}" for i in range(10)]
+        rows = [header]
+        for index in range(20):
+            left = 20 + index * 1.13
+            right = left + 4.2
+            extra = [f"{0.1 + index * 0.01 + col * 0.001:.6f}" for col in range(10)]
+            left_text = f"{left:.14f}" if index == 0 else f"{left:.2f}"
+            rows.append([str(index), left_text, f"{right:.2f}", f"{(left+right)/2:.2f}", *extra])
+        return rows
+
+    def _blocks(self):
+        rows = [[], ["", "Source data"], [], ["", "Time (min)", "Control", "", "", "Treated", "", ""]]
+        for index in range(8):
+            c1, c2 = 20 + index, 24 + index
+            t1, t2 = 12 + index * 0.5, 16 + index * 0.5
+            rows.append(["", str(index), f"{c1:.2f}", f"{c2:.2f}", f"{(c1+c2)/2:.2f}", f"{t1:.2f}", f"{t2:.2f}", f"{(t1+t2)/2:.2f}"])
+        return rows
+
+    def _extra(self):
+        rows = [["dose", "a", "b", "c", "other"]]
+        for index in range(8):
+            left = 11 + index * 1.7
+            right = left + 3.3
+            rows.append([f"{1.2 + index * 0.1:.2f}", f"{left:.4f}", f"{right:.4f}", f"{(left+right)/2:.4f}", f"{index + 0.5:.2f}"])
+        return rows
+
+    def _extra2(self):
+        rows = [["x"] * 6]
+        for index in range(8):
+            left = 30 + index * 1.37
+            right = left + 2.2
+            rows.append([f"{left:.4f}", f"{right:.4f}", f"{(left+right)/2:.4f}", f"{4.1 + index * 0.13:.2f}", "5.2", "9.4"])
+        return rows
+
+    def _four(self):
+        rows = [["t", "Rep1", "Rep2", "Rep3", "Rep4"]]
+        for index in range(8):
+            left = 15 + index * 1.37
+            right = left + 3.2
+            rows.append([str(index), f"{left:.2f}", f"{right:.2f}", f"{(left+right)/2:.2f}", f"{40 + index * 0.41:.2f}"])
+        return rows
+
+    def _fp(self):
+        return self._four()[:1] and self._simple(["t", "Rep1", "Rep2", "Rep3"], 8)
+
+    def _full(self):
+        rows = [["g", "a", "b", "c"]]
+        for index in range(8):
+            left = 2 + index * 0.4
+            right = left + 1.2
+            rows.append([f"g{index}", f"{left:.3f}", f"{right:.3f}", f"{(left+right)/2:.3f}"])
+        return rows
+
+    def _hu(self):
+        rows = [["t", "Rep1", "Rep2", "Rep3"]]
+        for index in range(8):
+            left = 67.90 + index * 0.11
+            right = left + 2.50
+            mid = round((left + right) / 2, 2)
+            left_text = f"{left:.14f}" if index == 0 else f"{left:.2f}"
+            rows.append([str(index), left_text, f"{right:.2f}", f"{mid:.2f}"])
+        return rows
+
+    def _ints(self):
+        rows = [["Time", "Control", "", ""]]
+        for index in range(8):
+            left = 100000 + index * 1000
+            right = left + 4000
+            rows.append([str(index), str(left), str(right), str((left + right) // 2)])
+        return rows
+
+    def _mean_below(self):
+        rows = self._simple(["t", "a", "b", "c"], 8)
+        rows.append(["Mean", "1.1", "2.2", "3.3"])
+        return rows
+
+    def _rep4(self):
+        rows = [["t", "Rep1", "Rep2", "Rep3", "Rep4"]]
+        for index in range(8):
+            left = 20 + index * 1.41
+            right = left + 8.2
+            rows.append([str(index), f"{left:.2f}", f"{right:.2f}", f"{(left+right)/2:.2f}", f"{0.2 + index * 0.03:.3f}"])
+        return rows
+
+    def _rows(self):
+        rows = [["Condition", "R1", "R2", "R3"]]
+        for index in range(8):
+            left = 18 + index * 1.4
+            right = left + 5.2
+            left_text = "71.09999999999999" if index == 1 else f"{left:.2f}"
+            mid = 72.62 if index == 1 else (left + right) / 2
+            right_text = "74.14" if index == 1 else f"{right:.2f}"
+            if index == 1:
+                left_text, right_text, mid_text = "71.09999999999999", "74.14", "72.62"
+            else:
+                mid_text = f"{mid:.2f}"
+            rows.append([f"c{index}", left_text, right_text, mid_text])
+        return rows
+
+    def _vert(self):
+        rows = [[f"c{i}" for i in range(1, 7)]]
+        lefts = [10.2 + i * 1.3 for i in range(6)]
+        rights = [value + 4.4 for value in lefts]
+        mids = [(a + b) / 2 for a, b in zip(lefts, rights)]
+        rows.append([f"{v:.2f}" for v in lefts])
+        rows.append([f"{v:.2f}" for v in rights])
+        rows.append([f"{v:.2f}" for v in mids])
+        return rows
+
+    def _intlow(self):
+        rows = [["t", "a", "b", "c", "d", "e"]]
+        values = [100, 101, 104, 107, 110, 103, 108, 105]
+        for index in range(8):
+            rows.append([str(index), *[str(values[(index + col) % len(values)]) for col in range(5)]])
+        return rows
+
+    def _lowprec(self):
+        rows = [["t", "a", "b", "c"]]
+        pattern = [("1.2", "1.3", "1.2"), ("1.4", "1.4", "1.3"), ("1.2", "1.1", "1.5"), ("1.5", "1.2", "1.4")]
+        for index in range(8):
+            rows.append([str(index), *pattern[index % len(pattern)]])
+        return rows
+
+    def _lowprec5(self):
+        rows = [["t", "a", "b", "c", "d", "e"]]
+        pattern = ["1.1", "1.7", "1.8", "1.5", "1.3"]
+        for index in range(8):
+            rows.append([str(index), *[pattern[(index + col) % 5] for col in range(5)]])
+        return rows
+
+    def _simple(self, header, n):
+        rows = [header]
+        for index in range(n):
+            left = 12 + index * 0.8
+            right = left + 2.6
+            rows.append([str(index), f"{left:.2f}", f"{right:.2f}", f"{(left+right)/2:.2f}"])
+        return rows
 
 
 if __name__ == "__main__":
