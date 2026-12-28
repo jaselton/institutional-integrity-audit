@@ -90,18 +90,18 @@ def read_xlsx_grid(path: str | Path, sheet: str | None = None) -> dict[str, obje
         }
 
 
-def read_xlsx(path: str | Path, sheet: str | None = None) -> tuple[list[str], list[list[str]]]:
-    grid = read_xlsx_grid(path, sheet=sheet)
+def table_from_grid(grid: dict[str, object], path: str | Path = "") -> tuple[list[str], list[list[str]], int]:
+    """Return the header, body, and first data-row number from an already read grid."""
     if grid["kind"] != "worksheet":
         raise AuditError(
             f"sheet {grid['name']!r} is not a worksheet.",
             hint="Pass a worksheet name, or omit --sheet to check every worksheet.",
         )
-    if grid["empty"]:
-        raise AuditError(f"{path} has no rows.", hint="The first row should be a header.")
+    cells: dict[tuple[int, int], str] = grid["cells"]  # type: ignore[assignment]
+    if not cells:
+        raise AuditError(f"{path or grid['name']} has no rows.", hint="The first row should be a header.")
     max_row = int(grid["max_row"])
     max_col = int(grid["max_col"])
-    cells: dict[tuple[int, int], str] = grid["cells"]  # type: ignore[assignment]
     header_row = min(row for row, _col in cells)
     header_cells = [cells.get((header_row, col), "") for col in range(1, max_col + 1)]
     header = [cell.strip() or f"column_{i+1}" for i, cell in enumerate(header_cells)]
@@ -109,16 +109,17 @@ def read_xlsx(path: str | Path, sheet: str | None = None) -> tuple[list[str], li
         [cells.get((row, col), "") for col in range(1, len(header) + 1)]
         for row in range(header_row + 1, max_row + 1)
     ]
+    return header, body, header_row + 1
+
+
+def read_xlsx(path: str | Path, sheet: str | None = None) -> tuple[list[str], list[list[str]]]:
+    header, body, _first_data_row = table_from_grid(read_xlsx_grid(path, sheet=sheet), path)
     return header, body
 
 
 def read_xlsx_table(path: str | Path, sheet: str | None = None) -> tuple[list[str], list[list[str]], int]:
     """Return the header, body, and the spreadsheet row number of the first data row."""
-    header, body = read_xlsx(path, sheet=sheet)
-    grid = read_xlsx_grid(path, sheet=sheet)
-    cells: dict[tuple[int, int], str] = grid["cells"]  # type: ignore[assignment]
-    header_row = min(row for row, _col in cells)
-    return header, body, header_row + 1
+    return table_from_grid(read_xlsx_grid(path, sheet=sheet), path)
 
 
 def _open_xlsx(file_path: Path) -> zipfile.ZipFile:
@@ -217,8 +218,19 @@ def _hidden_columns(root: ET.Element) -> set[int]:
     return hidden
 
 
+F_TAG = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}f"
+V_TAG = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}v"
+
+
+def _child(cell: ET.Element, tag: str) -> ET.Element | None:
+    for child in cell:
+        if child.tag == tag:
+            return child
+    return None
+
+
 def _cell_formula(cell: ET.Element, shared_formulas: dict[str, str]) -> str:
-    node = cell.find("m:f", NS)
+    node = _child(cell, F_TAG)
     if node is None:
         return ""
     text = (node.text or "").strip()
@@ -237,7 +249,7 @@ def _cell_value(cell: ET.Element, shared: list[str]) -> str:
     if cell_type == "inlineStr":
         texts = [node.text or "" for node in cell.findall(".//m:t", NS)]
         return "".join(texts)
-    value_node = cell.find("m:v", NS)
+    value_node = _child(cell, V_TAG)
     if value_node is None or value_node.text is None:
         return ""
     raw = value_node.text
@@ -270,10 +282,10 @@ def range_ref(row1: int, col1: int, row2: int, col2: int) -> str:
 
 
 def _col_index(ref: str) -> int:
-    letters = "".join(ch for ch in ref if ch.isalpha())
-    if not letters:
-        return 0
     index = 0
-    for ch in letters:
-        index = index * 26 + (ord(ch.upper()) - 64)
-    return index - 1
+    for ch in ref:
+        if ch.isdigit():
+            break
+        if "A" <= ch <= "Z" or "a" <= ch <= "z":
+            index = index * 26 + (ord(ch.upper()) - 64)
+    return index - 1 if index else 0

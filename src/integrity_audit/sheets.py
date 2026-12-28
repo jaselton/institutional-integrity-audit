@@ -16,7 +16,7 @@ from integrity_audit.xlsx import (
     range_ref,
     read_xlsx,
     read_xlsx_grid,
-    read_xlsx_table,
+    table_from_grid,
 )
 
 MIN_SERIES = 5
@@ -86,7 +86,7 @@ def check_spreadsheet(path: str | Path, sheet: str | None = None) -> dict[str, A
     if Path(path).suffix.lower() in {".xlsx", ".xlsm"}:
         grid = read_xlsx_grid(path, sheet=sheet)
         try:
-            header, rows, first_data_row = read_xlsx_table(path, sheet=sheet)
+            header, rows, first_data_row = table_from_grid(grid, path)
         except AuditError:
             if grid.get("formulas"):
                 header, rows, first_data_row = [], [], 2
@@ -127,7 +127,7 @@ def _check_workbook(path: Path) -> dict[str, Any]:
         sheet_names.append(name)
         grids[name] = grid
         try:
-            header, rows, first_data_row = read_xlsx_table(path, sheet=name)
+            header, rows, first_data_row = table_from_grid(grid, path)
         except AuditError:
             header, rows, first_data_row = [], [], 2
         if not first_header:
