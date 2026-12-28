@@ -337,10 +337,10 @@ class LeftoverFormulaTests(unittest.TestCase):
         rows = [["Rep1", "Rep2", "Rep3", "Rep4"]]
         groups = [
             ("1.11", "1.51", "1.90", "1.31"),
-            ("2.04", "2.44", "2.80", "2.24"),
-            ("3.10", "3.50", "3.90", "3.30"),
-            ("4.02", "4.42", "4.88", "4.22"),
-            ("5.16", "5.56", "5.96", "5.36"),
+            ("2.04", "2.48", "2.91", "2.26"),
+            ("3.10", "3.62", "3.05", "3.36"),
+            ("4.02", "4.58", "4.19", "4.30"),
+            ("5.16", "5.70", "5.33", "5.43"),
         ]
         for values in groups:
             rows.append(list(values))
@@ -365,6 +365,71 @@ class LeftoverFormulaTests(unittest.TestCase):
             flag = next(item for item in result["flags"] if item["check"] == "midpoint_replicate")
             self.assertIn("stack", flag["message"])
             self.assertIn("A1", flag["message"])
+
+    def test_replicate_columns_among_unrelated_numeric_columns_are_flagged(self):
+        header = ["t", "Rep1", "Rep2", "Rep3"] + [f"x{index}" for index in range(10)]
+        rows = [header]
+        for index in range(500):
+            left = 1.10 + index * 0.03
+            right = left + 0.40
+            extra = [f"{20 + index + col + 0.17:.2f}" for col in range(10)]
+            rows.append([str(index + 1), f"{left:.2f}", f"{right:.2f}", f"{(left + right) / 2:.2f}", *extra])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(Path(tmp) / "fictional-wide-reps.xlsx", {"wide": rows})
+            result = check_spreadsheet(path)
+            flag = next(item for item in result["flags"] if item["check"] == "midpoint_replicate")
+            self.assertGreaterEqual(flag["matching_points"], 30)
+            self.assertIn("wide", flag["message"])
+
+    def test_vertical_condition_columns_accumulate_across_columns(self):
+        rows = [[f"cond{index}" for index in range(12)]]
+        stacked = []
+        for col in range(12):
+            left = 1.10 + col * 0.05
+            right = left + 0.40
+            stacked.append((f"{left:.2f}", f"{right:.2f}", f"{(left + right) / 2:.2f}"))
+        for offset in range(3):
+            rows.append([stacked[col][offset] for col in range(12)])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(Path(tmp) / "fictional-vertical-conds.xlsx", {"conds": rows})
+            result = check_spreadsheet(path)
+            flag = next(item for item in result["flags"] if item["check"] == "midpoint_replicate")
+            self.assertGreaterEqual(flag["matching_points"], 12)
+            self.assertIn("conds", flag["message"])
+
+    def test_low_precision_random_columns_are_not_flagged(self):
+        import random
+
+        rng = random.Random(7)
+        decimal_rows = [[f"c{index}" for index in range(5)]]
+        integer_rows = [[f"c{index}" for index in range(5)]]
+        for _ in range(30):
+            decimal_rows.append([f"{rng.uniform(1, 2):.1f}" for _ in range(5)])
+            integer_rows.append([str(rng.randint(100, 110)) for _ in range(5)])
+        with tempfile.TemporaryDirectory() as tmp:
+            decimal_path = write_xlsx(Path(tmp) / "fictional-low-decimal.xlsx", {"rand": decimal_rows})
+            integer_path = write_xlsx(Path(tmp) / "fictional-low-integer.xlsx", {"rand": integer_rows})
+            self.assertNotIn("midpoint_replicate", _checks(check_spreadsheet(decimal_path)))
+            self.assertNotIn("midpoint_replicate", _checks(check_spreadsheet(integer_path)))
+
+    def test_trailing_zero_precision_is_inferred_per_column(self):
+        rows = [["Rep1", "Rep2", "Rep3"]]
+        for index in range(12):
+            left = 67.90 + index * 0.02
+            right = left + 0.04
+            mid = round((left + right) / 2 + 1e-12, 2)
+
+            def fmt(value: float) -> str:
+                text = f"{value:.2f}"
+                return text[:-1] if text.endswith("0") else text
+
+            rows.append([fmt(left), fmt(right), fmt(mid)])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(Path(tmp) / "fictional-precision.xlsx", {"rounded": rows})
+            result = check_spreadsheet(path)
+            flag = next(item for item in result["flags"] if item["check"] == "midpoint_replicate")
+            self.assertEqual(flag["matching_points"], 12)
+            self.assertEqual(flag["details"]["comparable_groups"], 12)
 
     def test_large_sheet_midpoints_are_still_checked(self):
         rows = [["label", "a", "b", "c", ""] + [f"x{index}" for index in range(70)]]
@@ -432,6 +497,52 @@ class SharedAndSeverityFormulaTests(unittest.TestCase):
             flag = next(item for item in result["flags"] if item["check"] == "leftover_derived_formula")
             self.assertEqual(flag["severity"], "review")
             self.assertIn("force_n", flag["message"])
+
+    def test_ordinary_derived_calculations_are_review(self):
+        rows = [
+            [
+                "Total Bases",
+                "Genome size",
+                "seq cov",
+                "Speed (m/s)",
+                "Speed (in/s)",
+                "Fluid cells",
+                "Partial cells",
+                "Total cells",
+                "force_lbf",
+                "force_n",
+            ],
+            ["100", "50", "2", "1.1", "43.3", "10", "2", "12", "1.11", "4.94"],
+            ["120", "50", "2.4", "1.2", "47.2", "11", "3", "14", "2.22", "9.87"],
+            ["140", "50", "2.8", "1.3", "51.2", "12", "1", "13", "3.33", "14.81"],
+        ]
+        formulas = {
+            "calc": {
+                (2, 3): "A2/B2",
+                (3, 3): "A3/B3",
+                (4, 3): "A4/B4",
+                (2, 5): "D2*39.37008",
+                (3, 5): "D3*39.37008",
+                (4, 5): "D4*39.37008",
+                (2, 8): "F2+G2",
+                (3, 8): "F3+G3",
+                (4, 8): "F4+G4",
+                (2, 10): "I2*4.448",
+                (3, 10): "I3*4.448",
+                (4, 10): "I4*4.448",
+            }
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_xlsx(Path(tmp) / "fictional-ordinary.xlsx", {"calc": rows}, formulas=formulas)
+            result = check_spreadsheet(path)
+            derived = [item for item in result["flags"] if item["check"] == "leftover_derived_formula"]
+            self.assertTrue(derived)
+            self.assertTrue(all(item["severity"] == "review" for item in derived))
+            labels = " ".join(item["message"] for item in derived)
+            self.assertIn("seq cov", labels)
+            self.assertIn("Speed (in/s)", labels)
+            self.assertIn("Total cells", labels)
+            self.assertIn("force_n", labels)
 
     def test_replicate_formula_in_same_block_is_alert(self):
         rows = [
