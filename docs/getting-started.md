@@ -130,4 +130,4 @@ The names below are fictional.
 **Assistant:** I will resolve Lumen Harbor in OpenAlex, confirm the Example University affiliation, and show the paper count before starting.
 
 ## After confirmation
-Follow `docs/audit.md`. Use the helper CLI for mechanical lookups and spreadsheet checks. Write evidence cards from `templates/evidence-card.md` and the report from `templates/report.md` or `templates/report.html`.
+Follow `docs/audit.md`. Use the helper CLI for mechanical lookups and spreadsheet checks, including midpoint replicates and leftover formulas. Chart-trace checks are in `docs/chart-traces.md`. Write evidence cards from `templates/evidence-card.md` and the report from `templates/report.md` or `templates/report.html`.

@@ -27,6 +27,8 @@ If grants are included, collect each person's public awards from NIH RePORTER, t
 Download open-access full text and supplementary data (Europe PMC, the PMC open-access set, or fetchpdf). Start with papers where the person is first or last author.
 - Run the seeded-RNG screen on the source data.
 - Check spreadsheets for duplicated rows or columns, columns that differ by a fixed offset or ratio, a constant offset and scale across series, a later segment copied from an earlier segment, identical decimal endings, impossible values, and reported means that can't come from the stated sample size. Use `integrity-audit sheets path/to/table.csv`. For a workbook, check every sheet rather than only the first one.
+- Look for a replicate that is exactly the average of the other two in its group, within half a unit in the last decimal place. Infer that precision per column, including values stored without trailing zeros. One such group can be chance, so keep it only when the same position is consistently the midpoint, the pattern repeats across several groups, and the match rate is well above what the data's precision and spread would give by chance. Check labeled replicate blocks, unlabeled triples inside a longer numeric run, side-by-side blocks, vertical stacks, and groups of four or more. Rule out a column or row that is labeled or used as a mean, evenly spaced parameter runs, nearly identical values, values that are not on a comparable scale, and coarse low-precision integers. Large integer measurements are still checked. `integrity-audit sheets` reports this midpoint-replicate pattern with sheet names and cell references.
+- Open each workbook a second time with formulas visible, including hidden sheets, rows and columns. Translate shared formulas to each cell's own references. Random-number formulas such as `RAND`, `RANDBETWEEN` or `RANDARRAY` are alerts. Other derived formulas, such as unit conversions, ratios, sums or weighted scores, are listed for review by column. Raise the severity when a formula sits in a hidden location or makes one replicate depend on another in the same measurement block. Ordinary summary formulas, such as a labeled mean or standard deviation, are benign.
 - Compare blocks of values across every sheet of the same workbook, especially where the same values carry different condition labels. `integrity-audit sheets path/to/workbook.xlsx` checks every worksheet, including row 1, and reports real cell references, nearby labels, and any skipped empty or chart sheets.
 - Before keeping a duplicate, rule out repeated axes, index rows, shared controls, covariates reused across panels, unit conversions and values that are equal by definition.
 - Compare the sample count stated in the methods, or shown in a panel such as blot lanes, with the number of points plotted in the corresponding chart. Flag unexplained exclusions. Use `integrity-audit samples`.
@@ -43,14 +45,21 @@ Only run these if the owner asks. Automated image matching produces mostly false
 - Look at every candidate yourself side by side. If more than half of the top candidates are false alarms, say so and stop scaling that check.
 - For a kept candidate, record the year, PMC id or DOI, figure, what each copy is labeled as, and a one-sentence summary of the paper's claim. Note possible benign explanations such as a shared control or an upload mistake. Recheck the pair blind before keeping it.
 
-## 6. Grade
+## 6. Chart-trace checks
+Compare the plotted traces themselves in charts such as kinetic curves, spectra, flow-cytometry histograms and survival curves. In a broad audit, run this on papers whose charts have no source data, or when the owner asks for figure checks. Prefer the source data when it exists, since the numeric checks already cover those series. Follow `docs/chart-traces.md`.
+- Isolate each trace and mask axes, tick marks, gridlines, legends and labels.
+- Look for the same trace shape appearing under different conditions, including shifted, stretched, flipped or recolored copies.
+- Rule out shared controls reused across panels, smooth fitted curves that look alike by nature, and reuse the legend discloses.
+- Look at every candidate yourself, overlaid and side by side. Report how closely the traces line up and treat a match taken only from a plot image as approximate.
+
+## 7. Grade
 - Strong: reproduced exactly, not disclosed, and feeds a main result.
 - Moderate: reproduced, but minor or partly explained.
 - Weak: a single statistical signal or an unresolved disclosure.
 - Drop: benign, disclosed, or not reproduced.
 Rank by grade, then by how clearly the evidence can be shown.
 
-## 7. Report
+## 8. Report
 - One summary chart in the house style, with counts only.
 - A breakdown by department when the scope covers more than one.
 - One evidence card per kept finding: plain headline, category, impact on the paper's conclusion, DOI, figure or table or source-data location, what was found, the exact transformation or reproduction recipe, a side-by-side evidence table, the number of matching points, possible benign explanations, verification steps performed, the author's position, linked grants, and the grade.

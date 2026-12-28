@@ -16,7 +16,7 @@
 
 ## Category
 
-<!-- Examples: offset or scaled copy; copied segment; identical decimal endings; seeded RNG match; sample-count mismatch; recomputed statistic; candidate image reuse. -->
+<!-- Examples: offset or scaled copy; copied segment; identical decimal endings; midpoint replicate; leftover formula; seeded RNG match; sample-count mismatch; recomputed statistic; candidate chart-trace reuse; candidate image reuse. -->
 
 ## Impact on the paper's conclusion
 

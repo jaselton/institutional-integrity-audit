@@ -16,6 +16,7 @@ Read and follow these files from the repository root:
 - `docs/hygiene.md`
 - `docs/chart.md`
 - `docs/image-checks.md`
+- `docs/chart-traces.md`
 
 ## Related skills
 Use a narrower skill when the owner asks for one of these:
@@ -45,6 +46,7 @@ integrity-audit works --author A000000000
 integrity-audit notices --dois-file papers.json
 integrity-audit grants --pi "Lumen Harbor"
 integrity-audit sheets path/to/table.csv
+integrity-audit sheets path/to/workbook.xlsx
 integrity-audit stats path/to/table.csv --group-col group --value-col value --group-a control --group-b treated
 integrity-audit samples --stated 12 --plotted 10 --excluded 2
 integrity-audit hygiene --works papers.json

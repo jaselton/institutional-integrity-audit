@@ -26,7 +26,7 @@ Ask one question at a time: institution, department, or professor; the name; the
 ## Commands
 Install in a virtual environment: `python3 -m venv .venv`, activate it, then `python3 -m pip install -e .`. Use `integrity-audit --help`. If the script is not on PATH, use `python3 -m integrity_audit`.
 
-Mechanical helpers: resolve, works, notices, grants, sheets, stats, samples, hygiene, rng, rng-recipe, chart, demo.
+Mechanical helpers: resolve, works, notices, grants, sheets, stats, samples, hygiene, rng, rng-recipe, chart, demo. `sheets` also reports midpoint-replicate patterns and leftover workbook formulas. Chart-trace comparison is documented guidance in `docs/chart-traces.md`.
 
 ## Rules
 - Public sources only. Never invent or estimate a finding.

@@ -12,6 +12,7 @@
 - Years:
 - Grants included: yes / no
 - Image checks: off unless the owner asked
+- Chart-trace checks: run when a chart has no source data, or when the owner asks for figure checks
 
 ## Coverage
 
@@ -59,7 +60,7 @@
 
 - Public sources only.
 - A miss is not proof that the data are clean.
-- Digitized plot values are approximate.
+- Digitized plot values and chart traces taken only from a plot image are approximate.
 - Image checks, if run, produce many false alarms.
 
 ## Refreshed
