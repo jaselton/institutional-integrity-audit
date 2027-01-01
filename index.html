@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; worker-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Institutional Integrity Audit · Research screening</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script></head>
+<body>
+<header><div class="wrap bar"><strong><svg width="26" height="28" viewBox="0 0 26 28" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="4" d="M3 26V9m9 17V2m9 24V12"/><circle fill="#e2ad42" cx="21" cy="5" r="3"/></svg>Institutional Integrity Audit</strong><a href="https://github.com/jaselton/institutional-integrity-audit">GitHub ↗</a></div></header>
+<main class="wrap">
+<div class="intro"><div><small>Research screening</small><h1>Check the evidence.</h1>
+<p>Start with a paper, a researcher or a data file. See what needs a closer look and what couldn’t be checked.</p></div>
+<svg viewBox="0 0 260 136" id="chart" aria-hidden="true"></svg></div>
+<form id="form">
+<nav><button type="button" id="publicTab" aria-pressed="true">DOI or researcher</button><button type="button" id="fileTab" aria-pressed="false">Private file</button></nav>
+<section id="publicBox">
+<label for="query">DOI or published name</label>
+<input type="text" id="query" spellcheck="false" autocomplete="off" placeholder="10.1038/nature12373 or a researcher’s name">
+<p>Public queries go to scholarly indexes. Confirm the author before checking their work.</p>
+<label class="option"><input type="checkbox" id="grants"> Include public NIH and NSF grant searches for a confirmed author</label>
+</section>
+<section id="fileBox" hidden>
+<label for="upload">PDF, Excel, CSV or TSV · 25 MB maximum</label>
+<input type="file" id="upload" accept=".pdf,.csv,.xlsx,.xlsm,.tsv">
+<p>Your file and any identifiers stay in this tab. No external lookups or server uploads.</p>
+<label class="option"><input type="checkbox" id="images"> Compare embedded images in an approved public PDF</label>
+</section>
+<div class="actions"><button id="submit" disabled>Run checks →</button><button type="button" id="example" disabled>Try a sample paper</button>
+<button type="button" id="reset">Clear</button></div>
+</form>
+<div id="status" role="status">Loading the on-device engine…</div>
+<section id="report" tabindex="-1"></section>
+<footer><p>Automated checks surface leads. Confirm findings against the original records.</p>
+<a href="https://github.com/jaselton/institutional-integrity-audit/blob/main/docs/browser.md">Methods &amp; limits ↗</a> <a href="./credits.html">Open-source credits</a></footer>
+</main></body></html>
