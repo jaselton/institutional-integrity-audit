@@ -1,0 +1,3 @@
+interface:
+  display_name: "Notice Reconciliation"
+  short_description: "Match a bibliography against a local notice ledger"

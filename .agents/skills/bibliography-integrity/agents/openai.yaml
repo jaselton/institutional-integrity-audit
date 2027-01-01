@@ -1,0 +1,3 @@
+interface:
+  display_name: "Bibliography Integrity"
+  short_description: "Compare cited metadata with a candidate publication record"

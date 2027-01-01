@@ -63,3 +63,13 @@ Each evidence card needs a plain headline, category, impact on the paper's concl
 - Work in batches that save progress, and delete large temporary indexes afterward.
 
 If the helper CLI from this repository is installed, use it for OpenAlex resolution, works lists, retraction checks, NSF and NIH awards, spreadsheet checks, statistic recomputation, and the optional rngdetect screen.
+
+## Focused evidence checks
+
+For a specific check, follow the matching skill in skills/ and docs/evidence-checks.md. Use the repository checkout for executable examples. If a check cannot run, state what remains unverified. Keep images off unless explicitly enabled.
+- bibliography-integrity — Compare cited metadata with a candidate publication record.
+- notice-reconciliation — Match a bibliography against a local notice ledger.
+- search-coverage — Check a literature search for skipped pages and duplicate IDs.
+- binary-summary-check — Check a binary mean and sample SD against the same integer count.
+- panel-reuse-review — Compare two approved grayscale panels under rotations and reflection.
+- trial-outcome-history — Compare two dated versions of a trial’s outcome list.

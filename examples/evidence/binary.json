@@ -1,0 +1,32 @@
+{
+  "rows": [
+    {
+      "n": 10,
+      "mean": "0.20",
+      "sd": "0.42",
+      "model": "unweighted-binary-sample",
+      "id": "compatible"
+    },
+    {
+      "n": 10,
+      "mean": "0.20",
+      "sd": "0.30",
+      "model": "unweighted-binary-sample",
+      "id": "inconsistent"
+    },
+    {
+      "n": 10,
+      "mean": "0.20",
+      "sd": null,
+      "model": "unweighted-binary-sample",
+      "id": "missing"
+    },
+    {
+      "n": 10,
+      "mean": "0.20",
+      "sd": "0.42",
+      "model": "adjusted",
+      "id": "adjusted"
+    }
+  ]
+}

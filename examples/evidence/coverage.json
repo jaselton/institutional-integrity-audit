@@ -1,0 +1,74 @@
+{
+  "rows": [
+    {
+      "source": "Fictional index",
+      "query": "coastal survey",
+      "retrieved": "2025-01-01",
+      "expected": 2,
+      "id": "complete",
+      "pages": [
+        {
+          "cursor": "start",
+          "ids": [
+            "a"
+          ],
+          "ok": true,
+          "next": "second"
+        },
+        {
+          "cursor": "second",
+          "ids": [
+            "b"
+          ],
+          "ok": true,
+          "next": null
+        }
+      ]
+    },
+    {
+      "source": "Fictional index",
+      "query": "coastal survey",
+      "retrieved": "2025-01-01",
+      "expected": 2,
+      "id": "truncated",
+      "pages": [
+        {
+          "cursor": "start",
+          "ids": [
+            "a"
+          ],
+          "ok": true,
+          "next": "second"
+        }
+      ]
+    },
+    {
+      "source": "Fictional index",
+      "query": "coastal survey",
+      "retrieved": "2025-01-01",
+      "expected": 2,
+      "id": "duplicate",
+      "pages": [
+        {
+          "cursor": "start",
+          "ids": [
+            "a"
+          ],
+          "ok": true,
+          "next": "second"
+        },
+        {
+          "cursor": "second",
+          "ids": [
+            "a"
+          ],
+          "ok": true,
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "missing"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "rows": [
+    {
+      "id": "unchanged",
+      "before": {
+        "trial": "FICTIONAL-1",
+        "date": "2020-01-01",
+        "outcomes": [
+          {
+            "key": "score",
+            "measure": "Example score",
+            "time_frame": "7 days",
+            "role": "secondary"
+          }
+        ]
+      },
+      "after": {
+        "trial": "FICTIONAL-1",
+        "date": "2020-05-01",
+        "outcomes": [
+          {
+            "key": "score",
+            "measure": "Example score",
+            "time_frame": "7 days",
+            "role": "secondary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "promotion",
+      "before": {
+        "trial": "FICTIONAL-1",
+        "date": "2020-01-01",
+        "outcomes": [
+          {
+            "key": "score",
+            "measure": "Example score",
+            "time_frame": "7 days",
+            "role": "secondary"
+          }
+        ]
+      },
+      "after": {
+        "trial": "FICTIONAL-1",
+        "date": "2020-05-01",
+        "outcomes": [
+          {
+            "key": "score",
+            "measure": "Example score",
+            "time_frame": "14 days",
+            "role": "primary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "wording",
+      "before": {
+        "trial": "FICTIONAL-1",
+        "date": "2020-01-01",
+        "outcomes": [
+          {
+            "key": "score",
+            "measure": "Example score",
+            "time_frame": "7 days",
+            "role": "secondary"
+          }
+        ]
+      },
+      "after": {
+        "trial": "FICTIONAL-1",
+        "date": "2020-05-01",
+        "outcomes": [
+          {
+            "key": "score",
+            "measure": "Example assessment score",
+            "time_frame": "7 days",
+            "role": "secondary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "missing",
+      "before": {
+        "trial": "FICTIONAL-1",
+        "date": "2020-01-01",
+        "outcomes": [
+          {
+            "key": "score",
+            "measure": "Example score",
+            "time_frame": "7 days",
+            "role": "secondary"
+          }
+        ]
+      }
+    }
+  ]
+}

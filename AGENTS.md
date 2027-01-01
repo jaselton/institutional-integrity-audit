@@ -6,6 +6,12 @@ This repository audits published research and grants from public sources. Follow
 
 | Skill | When to use it |
 | --- | --- |
+| `bibliography-integrity` | Compare cited metadata with a candidate publication record. |
+| `notice-reconciliation` | Match a bibliography against a local notice ledger. |
+| `search-coverage` | Check a literature search for skipped pages and duplicate IDs. |
+| `binary-summary-check` | Check a binary mean and sample SD against the same integer count. |
+| `panel-reuse-review` | Compare two approved grayscale panels under rotations and reflection. |
+| `trial-outcome-history` | Compare two dated versions of a trial’s outcome list. |
 | `claim-dependency-review` | Trace which statements lose support after a correction or retraction. |
 | `audit-calibration` | Measure missed errors, false alarms and gaps with controlled examples. |
 | `research-integrity-audit` | Audit an institution, a department, or a professor. |

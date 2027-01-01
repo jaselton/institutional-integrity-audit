@@ -1,0 +1,3 @@
+interface:
+  display_name: "Binary Summary Check"
+  short_description: "Check a binary mean and sample SD against the same integer count"

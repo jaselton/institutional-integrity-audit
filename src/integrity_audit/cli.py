@@ -16,6 +16,7 @@ from integrity_audit.hygiene import check_works, format_flags
 from integrity_audit.io_util import load_notice_inputs, read_json, write_json, write_text
 from integrity_audit.notices import check_notices
 from integrity_audit.openalex import list_works, resolve_author, resolve_institution
+from integrity_audit.review import CHECKS, review
 from integrity_audit.rng import screen, verify_recipe
 from integrity_audit.sheets import check_spreadsheet, load_table
 from integrity_audit.stats import compare_sample_counts, recompute_from_table
@@ -159,7 +160,21 @@ def build_parser() -> argparse.ArgumentParser:
     chart.add_argument("--out", required=True, help="Output SVG path.")
     chart.set_defaults(func=cmd_chart)
 
+    local = sub.add_parser("review", help="Run one offline evidence check on a JSON file.")
+    local.add_argument("check", choices=sorted(CHECKS))
+    local.add_argument("file")
+    local.add_argument("--allow-images", action="store_true", help="Enable panel comparison.")
+    local.set_defaults(func=cmd_review)
     return parser
+
+
+def cmd_review(args: argparse.Namespace) -> int:
+    try:
+        data = read_json(args.file)
+    except (OSError, UnicodeError) as exc:
+        raise AuditError(f"Cannot read input file: {exc}") from exc
+    write_json(None, review(args.check, data, images=args.allow_images))
+    return 0
 
 
 def _add_common_network(parser: argparse.ArgumentParser) -> None:

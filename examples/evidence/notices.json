@@ -1,0 +1,37 @@
+{
+  "events": [
+    {
+      "event": "N1",
+      "source": "Fictional ledger 2025-03-01",
+      "kind": "expression of concern",
+      "target": {
+        "doi": "10.9999/example.a"
+      },
+      "notice": {
+        "doi": "10.9999/example.note"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "id": "work",
+      "doi": "10.9999/example.a"
+    },
+    {
+      "id": "notice",
+      "doi": "10.9999/example.note"
+    },
+    {
+      "id": "conflict",
+      "doi": "10.9999/example.a",
+      "pmid": "111"
+    },
+    {
+      "id": "missing"
+    },
+    {
+      "id": "absent",
+      "pmid": "222"
+    }
+  ]
+}

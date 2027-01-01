@@ -1,0 +1,48 @@
+{
+  "rows": [
+    {
+      "id": "match",
+      "cited": {
+        "doi": "10.9999/example.a",
+        "title": "Fictional coastal survey",
+        "first_author": "Example",
+        "venue": "Example Journal",
+        "year": "2021"
+      },
+      "record": {
+        "doi": "https://doi.org/10.9999/Example.A",
+        "title": "Fictional coastal survey",
+        "first_author": "Example",
+        "venue": "Example Journal",
+        "year": "2021"
+      }
+    },
+    {
+      "id": "different-year",
+      "cited": {
+        "doi": "10.9999/example.a",
+        "title": "Fictional coastal survey",
+        "first_author": "Example",
+        "venue": "Example Journal",
+        "year": "2021"
+      },
+      "record": {
+        "doi": "10.9999/example.a",
+        "title": "Fictional coastal survey",
+        "first_author": "Example",
+        "venue": "Example Journal",
+        "year": "2022"
+      }
+    },
+    {
+      "id": "missing",
+      "cited": {
+        "doi": "10.9999/example.a",
+        "title": "Fictional coastal survey",
+        "first_author": "Example",
+        "venue": "Example Journal",
+        "year": "2021"
+      }
+    }
+  ]
+}

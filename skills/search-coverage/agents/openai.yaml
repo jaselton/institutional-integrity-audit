@@ -1,0 +1,3 @@
+interface:
+  display_name: "Search Coverage"
+  short_description: "Check a literature search for skipped pages and duplicate IDs"

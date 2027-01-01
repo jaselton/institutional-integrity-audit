@@ -4,6 +4,10 @@ Audit the published research and grants of an institution, a department, or a si
 
 This repository is a public workflow for people using Claude Code, Codex, Cursor, or a chat assistant. It combines written audit rules, a small helper CLI, templates, and a fully fictional worked example.
 
+## 18 skills and six offline evidence checks
+
+[Run the six worked examples](docs/evidence-checks.md) to compare references, reconcile notices, check search coverage, test binary summaries, compare approved panels and trace trial changes. Each check runs locally with Python’s standard library. [Method credits and upstream projects](docs/method-credits.md).
+
 ## Start a case or contribute a skill
 
 [Try the ten-minute fictional review](docs/reusable-kit.md) or [browse the skills](#skills). From a downloaded or cloned copy, run `python3 scripts/audit_kit.py start my-first-review` to create a local case folder with scope, evidence, review and reporting templates. Python 3.10+ is enough for this step.
@@ -46,6 +50,12 @@ The same skill files live in `skills/`, `.claude/skills/`, `.cursor/skills/` and
 
 | Skill | When to use it |
 | --- | --- |
+| [bibliography-integrity](skills/bibliography-integrity/SKILL.md) | Compare cited metadata with a candidate publication record. |
+| [notice-reconciliation](skills/notice-reconciliation/SKILL.md) | Match a bibliography against a local notice ledger. |
+| [search-coverage](skills/search-coverage/SKILL.md) | Check a literature search for skipped pages and duplicate IDs. |
+| [binary-summary-check](skills/binary-summary-check/SKILL.md) | Check a binary mean and sample SD against the same integer count. |
+| [panel-reuse-review](skills/panel-reuse-review/SKILL.md) | Compare two approved grayscale panels under rotations and reflection. |
+| [trial-outcome-history](skills/trial-outcome-history/SKILL.md) | Compare two dated versions of a trial’s outcome list. |
 | [claim-dependency-review](skills/claim-dependency-review/SKILL.md) | Trace which statements lose support after a correction or retraction. |
 | [audit-calibration](skills/audit-calibration/SKILL.md) | Measure missed errors, false alarms and gaps with controlled examples. |
 | [research-integrity-audit](skills/research-integrity-audit/SKILL.md) | Audit an institution, a department, or a professor for verified data anomalies. |
