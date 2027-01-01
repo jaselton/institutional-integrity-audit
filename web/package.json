@@ -1,0 +1,7 @@
+{
+  "name": "integrity-audit-pages",
+  "private": true,
+  "license": "MIT",
+  "scripts": {"build":"python3 build.py"},
+  "dependencies": {"pdfjs-dist": "6.5.438", "pyodide": "0.29.3"}
+}

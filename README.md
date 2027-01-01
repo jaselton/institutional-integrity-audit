@@ -4,7 +4,11 @@ Audit the published research and grants of an institution, a department, or a si
 
 This repository is a public workflow for people using Claude Code, Codex, Cursor, or a chat assistant. It combines written audit rules, a small helper CLI, templates, and a fully fictional worked example.
 
-## Start with a DOI, a name or a file
+## [Open the browser app →](https://jaselton.github.io/institutional-integrity-audit/)
+
+No installation required. Try the sample paper, search a public DOI or researcher, or check a private file on your device. Private file mode makes no external identifier lookups. [How it works and what it checks](docs/browser.md)
+
+## Run the installed version
 
 Run `integrity-audit app` after installation. Paste a DOI, confirm a researcher profile or choose a PDF, Excel workbook, CSV or TSV. The local app selects checks from the available evidence, shows missing coverage and lets you save the report. Uploaded files stay local by default.
 
