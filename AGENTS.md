@@ -6,6 +6,8 @@ This repository audits published research and grants from public sources. Follow
 
 | Skill | When to use it |
 | --- | --- |
+| `claim-dependency-review` | Trace which statements lose support after a correction or retraction. |
+| `audit-calibration` | Measure missed errors, false alarms and gaps with controlled examples. |
 | `research-integrity-audit` | Audit an institution, a department, or a professor. |
 | `grant-deep-dive` | Review one grant or one researcher's grant portfolio. |
 | `research-deep-dive` | Review one paper or one researcher's body of work. |

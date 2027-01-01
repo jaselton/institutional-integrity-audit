@@ -1,0 +1,6 @@
+check,id,expected,observed
+duplicate-column,edited-1,flag,flag
+duplicate-column,edited-2,flag,clear
+duplicate-column,original-3,clear,clear
+duplicate-column,unreadable-4,clear,gap
+percentage,subgroup-5,clear,flag
