@@ -73,3 +73,7 @@ For a specific check, follow the matching skill in skills/ and docs/evidence-che
 - binary-summary-check — Check a binary mean and sample SD against the same integer count.
 - panel-reuse-review — Compare two approved grayscale panels under rotations and reflection.
 - trial-outcome-history — Compare two dated versions of a trial’s outcome list.
+
+## Automatic intake
+
+For a DOI, published researcher name, PDF or spreadsheet, see docs/automatic-intake.md. Run `integrity-audit app` or `integrity-audit investigate` from an installed checkout. Confirm author identity and count before portfolio review. Keep file lookup, grant searches and image checks off unless the owner enables them. Explain coverage gaps before interpreting results.

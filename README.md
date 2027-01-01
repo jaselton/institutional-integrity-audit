@@ -4,13 +4,13 @@ Audit the published research and grants of an institution, a department, or a si
 
 This repository is a public workflow for people using Claude Code, Codex, Cursor, or a chat assistant. It combines written audit rules, a small helper CLI, templates, and a fully fictional worked example.
 
-## 18 skills and six offline evidence checks
+## Start with a DOI, a name or a file
 
-[Run the six worked examples](docs/evidence-checks.md) to compare references, reconcile notices, check search coverage, test binary summaries, compare approved panels and trace trial changes. Each check runs locally with Python’s standard library. [Method credits and upstream projects](docs/method-credits.md).
+Run `integrity-audit app` after installation. Paste a DOI, confirm a researcher profile or choose a PDF, Excel workbook, CSV or TSV. The local app selects checks from the available evidence, shows missing coverage and lets you save the report. Uploaded files stay local by default.
 
-## Start a case or contribute a skill
+[Try the sample paper and see the checks](docs/automatic-intake.md) · [Download the fictional PDF](examples/evidence/practice-paper.pdf)
 
-[Try the ten-minute fictional review](docs/reusable-kit.md) or [browse the skills](#skills). From a downloaded or cloned copy, run `python3 scripts/audit_kit.py start my-first-review` to create a local case folder with scope, evidence, review and reporting templates. Python 3.10+ is enough for this step.
+![Fictional paper screened in the local browser](docs/automatic-report.png)
 
 ## Quick start
 
@@ -20,13 +20,20 @@ cd institutional-integrity-audit
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -e .
-integrity-audit --help
-integrity-audit demo
+integrity-audit app
 ```
 
 On Windows, activate the environment with `.venv\Scripts\activate`. If `integrity-audit` is not on PATH, use `python3 -m integrity_audit`. The demo is offline and uses fictional Example University data.
 
 Optional: `export INTEGRITY_AUDIT_MAILTO=you@example.org`
+
+## 18 skills and six offline evidence checks
+
+[Run the six worked examples](docs/evidence-checks.md) to compare references, reconcile notices, check search coverage, test binary summaries, compare approved panels and trace trial changes. Each check runs locally with Python’s standard library. [Method credits and upstream projects](docs/method-credits.md).
+
+## Start a case or contribute a skill
+
+[Try the ten-minute fictional review](docs/reusable-kit.md) or [browse the skills](#skills). From a downloaded or cloned copy, run `python3 scripts/audit_kit.py start my-first-review` to create a local case folder with scope, evidence, review and reporting templates. Python 3.10+ is enough for this step.
 
 ### Claude Code
 Open the clone. Claude Code reads `CLAUDE.md` and the project skills under `.claude/skills/`. Ask it to start the research integrity audit, a grant deep dive, a research deep dive, or a records-request draft.

@@ -35,3 +35,7 @@ Ask the onboarding questions one at a time. Save the answers to `scope.json` in 
 Use `integrity-audit` for mechanical lookups and spreadsheet checks, including midpoint replicates and leftover formulas. Chart-trace comparison is documented in `docs/chart-traces.md`. Keep image checks off unless the owner asks. Write evidence cards and a Markdown or HTML report in the working folder.
 
 Public sources only. Never invent or estimate a finding. Use neutral wording. Do not claim intent or responsibility unless a public source does. Do not filter people by political views or personal characteristics. Do not post, file, or send anything without the owner's approval.
+
+## Automatic intake
+
+For a DOI, published researcher name, PDF or spreadsheet, see docs/automatic-intake.md. Run `integrity-audit app` or `integrity-audit investigate` from an installed checkout. Confirm author identity and count before portfolio review. Keep file lookup, grant searches and image checks off unless the owner enables them. Explain coverage gaps before interpreting results.

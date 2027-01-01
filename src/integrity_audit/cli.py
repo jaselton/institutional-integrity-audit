@@ -165,7 +165,32 @@ def build_parser() -> argparse.ArgumentParser:
     local.add_argument("file")
     local.add_argument("--allow-images", action="store_true", help="Enable panel comparison.")
     local.set_defaults(func=cmd_review)
+    auto = sub.add_parser("investigate", help="Screen a DOI, researcher or local paper/data file.")
+    auto.add_argument("query", nargs="?", default="", help="DOI or published name")
+    auto.add_argument("--file", help="Local PDF, XLSX, XLSM, CSV or TSV")
+    auto.add_argument("--author-id", help="Select an OpenAlex profile returned by a name search")
+    auto.add_argument("--online", action="store_true", help="Send file DOI candidates to public indexes")
+    auto.add_argument("--grants", action="store_true", help="Include NIH and NSF name searches")
+    auto.add_argument("--allow-images", action="store_true", help="Compare embedded PDF images")
+    auto.set_defaults(func=cmd_investigate)
+    app = sub.add_parser("app", help="Open the local investigation page.")
+    app.add_argument("--no-browser", action="store_true")
+    app.set_defaults(func=cmd_app)
     return parser
+
+
+def cmd_app(args: argparse.Namespace) -> int:
+    from .local_app import serve
+    serve(not args.no_browser)
+    return 0
+
+
+def cmd_investigate(args: argparse.Namespace) -> int:
+    from .intake import investigate
+    report = investigate(args.query, path=args.file, author_id=args.author_id, grants=args.grants,
+                         images=args.allow_images, online=args.online)
+    write_json(None, report)
+    return 0
 
 
 def cmd_review(args: argparse.Namespace) -> int:

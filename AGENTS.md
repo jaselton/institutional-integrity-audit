@@ -47,3 +47,7 @@ Mechanical helpers: resolve, works, notices, grants, sheets, stats, samples, hyg
 
 ## Tests
 `python3 -m unittest discover -s tests -v`
+
+## Automatic intake
+
+For a DOI, published researcher name, PDF or spreadsheet, see docs/automatic-intake.md. Run `integrity-audit app` or `integrity-audit investigate` from an installed checkout. Confirm author identity and count before portfolio review. Keep file lookup, grant searches and image checks off unless the owner enables them. Explain coverage gaps before interpreting results.

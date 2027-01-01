@@ -19,7 +19,7 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
 ]
-dependencies = []
+dependencies = ["pdfplumber>=0.11.5,<0.12", "pypdfium2>=4.30,<6", "Pillow>=10", "defusedxml>=0.7.1"]
 
 [project.optional-dependencies]
 dev = []
@@ -35,4 +35,4 @@ rngdetect = "https://github.com/The-Metascience-Observatory/metascience-observat
 where = ["src"]
 
 [tool.setuptools.package-data]
-integrity_audit = ["py.typed"]
+integrity_audit = ["py.typed", "intake.html"]

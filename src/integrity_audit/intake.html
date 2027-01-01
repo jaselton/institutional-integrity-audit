@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Investigate · Integrity Audit</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6ef;color:#182d2b;font:16px/1.5 system-ui,sans-serif}
+main{width:min(900px,92%);margin:auto;padding:30px 0 80px}
+header,nav,.tools,summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #bbc8bf;padding-bottom:18px}
+small,.tag,header{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase}
+header b{font:700 17px system-ui;letter-spacing:-.04em;text-transform:none}
+h1,h2{font:normal clamp(36px,6vw,62px)/1.08 Georgia,serif;letter-spacing:-.035em;margin:44px 0 12px}
+h2{font-size:32px;overflow-wrap:anywhere}
+p{margin:8px 0 20px;color:#4c605a}
+form{background:#fff;border:1px solid #c9d3c9;padding:clamp(14px,3vw,28px);border-radius:12px}
+nav{margin-bottom:18px;border-bottom:1px solid #d6ded6}
+button,input{font:inherit}
+button{cursor:pointer;background:#183f37;color:white;border:none;border-radius:6px;padding:12px 18px;font-weight:600}
+button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #cf8537;outline-offset:2px}
+nav button{background:none;color:#576d66;border-radius:0;padding:8px 2px 12px;margin-right:12px}
+nav [aria-pressed=true]{color:#153c35;box-shadow:0 3px #197361}
+input:not([type=checkbox]){width:100%;padding:14px;margin:6px 0;border-radius:6px;border:1px solid #93aaa3;background:#fafbf9}
+input[type=file]{border-style:dashed;padding:24px 12px}
+label{display:block;margin-bottom:10px}
+input[type=checkbox]{accent-color:#124538}
+form p{font-size:14px}
+#status{margin:12px 0}
+details,.person{display:block;width:100%;text-align:left;border:1px solid #ced9d2;border-radius:8px;margin-top:9px;background:white;color:inherit;overflow-wrap:anywhere}
+.person:hover{border-color:#16725d}
+summary{padding:15px;cursor:pointer}
+summary:after{content:'+';margin-left:auto}
+details[open] summary:after{content:'−'}
+summary span:last-child{flex:1;min-width:150px}
+.tag{padding:4px 7px;border-radius:4px;background:#dceee4}
+.review{background:#ffdfab}.gap{background:#ece3ff}.off{background:#eaeeeb}
+.evidence{padding:0 16px 14px}.evidence p{margin:0 0 8px}.evidence li{margin:7px 0}.evidence a{color:#166551}.evidence summary{padding:10px;font-size:14px}pre{padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:#f3f6f3;max-height:450px;overflow:auto}
+.tools{margin-bottom:18px}
+.tools button{padding:8px 11px;font-size:14px}
+[hidden]{display:none!important}
+@media print{form,button,#status,h1,#intro{display:none}pre{max-height:none}details{break-inside:avoid}}
+</style>
+<main>
+<header><b>Institutional Integrity Audit</b><span>Local workspace</span></header>
+<h1>Start an investigation</h1>
+<p id="intro">Choose a public record or a local file. The report separates leads from gaps in the evidence.</p>
+<form id="form">
+<nav><button type="button" id="publicTab" aria-pressed="true">DOI or researcher</button><button type="button" id="fileTab" aria-pressed="false">Upload a file</button></nav>
+<div id="publicBox">
+<label>DOI or published name<input id="query" autocomplete="off" placeholder="10.1038/nature12373 or a researcher’s name"></label>
+<p>Uses Crossref, OpenAlex and Europe PMC. For a name, confirm the person before screening their publications.</p>
+<label><input type="checkbox" id="grants"> Include NIH and NSF award searches for a confirmed researcher</label>
+</div>
+<div id="fileBox" hidden>
+<label>PDF, CSV, TSV, XLSX or XLSM · up to 25 MB<input id="upload" type="file" accept=".csv,.tsv,.xlsx,.xlsm,.pdf"></label>
+<p>Files are processed on this computer. Temporary uploads are removed after processing. Only use authorized materials.</p>
+<label><input type="checkbox" id="online"> Send extracted DOI candidates to Crossref and OpenAlex</label>
+<label><input type="checkbox" id="images"> Compare embedded images in an approved public PDF</label>
+</div>
+<button id="submit">Run checks →</button>
+</form>
+<div role="status" id="status"></div>
+<section id="report"></section>
+</main>
+<script nonce="__NONCE__">
+const $=id=>document.getElementById(id), output=$('report')
+const add=(el,tag,text,cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;el.append(x);return x}
+let fileMode=false
+function mode(files){
+ fileMode=files;$('publicBox').hidden=files;$('fileBox').hidden=!files
+ $('fileTab').setAttribute('aria-pressed',String(files));$('publicTab').setAttribute('aria-pressed',String(!files))
+ $('online').checked=$('images').checked=false
+ $('status').textContent='';output.replaceChildren()
+}
+$('fileTab').onclick=()=>mode(true);$('publicTab').onclick=()=>mode(false)
+$('upload').onchange=()=>{$('online').checked=$('images').checked=false;output.replaceChildren()}
+$('query').oninput=()=>output.replaceChildren()
+function evidence(box,e){
+ const d=e.details,wrap=add(box,'div','','evidence'),list=add(wrap,'ul','')
+ function line(text,doi){
+  const li=add(list,'li',text)
+  if(doi&&/^10\.\d{4,9}\//.test(doi)){
+   const a=add(li,'a',' '+doi+' ↗');a.href='https://doi.org/'+encodeURI(doi);a.target='_blank';a.rel='noreferrer'
+  }
+ }
+ if(e.check==='Spreadsheet checks'){
+  for(const f of d.flags.slice(0,30))line([f.sheet,String(f.check).replaceAll('_',' '),f.location,f.message||f.detail].filter(Boolean).join(' · '))
+  if(d.flags.length>30)line('See the full data for remaining flags.')
+ }else if(e.check==='Public notices'){
+  for(const p of d)line([p.title,p.is_retracted?'Retraction flag':'',...p.updates.map(x=>x.type)].filter(Boolean).join(' · '),p.doi)
+ }else if(e.check==='Reference comparison'){
+  for(const p of d.filter(x=>x.differences.length).slice(0,30))line('Reference '+p.cited.id+' · '+p.differences.map(k=>k.replaceAll('_',' ')+': '+p.cited[k]+' vs '+p.candidate[k]).join(' · '),p.cited.doi)
+ }else if(e.check==='Sample counts'){
+  line(d.wording+' · '+d.stated+' stated and '+d.plotted+' plotted')
+ }else if(e.check==='Probability range')line('Verify '+d.join(', ')+' against the original text.')
+ else if(e.check==='Binary summary')line(d.reason||d.status)
+ else if(e.check==='Embedded images')line(d.limits)
+ else if(e.check==='Open full text')line(d.scope)
+ else if(e.check==='Index coverage'){
+  for(const p of d.filter(x=>!x.openalex_found||!x.crossref_found).slice(0,30))line('OpenAlex '+p.openalex_status+' · Crossref '+p.crossref_status,p.doi)
+ }
+ if(!list.children.length)list.remove()
+ const raw=add(wrap,'details','');add(raw,'summary','View full check data')
+ const pre=add(raw,'pre','')
+ raw.ontoggle=()=>{if(raw.open&&!pre.textContent)pre.textContent=JSON.stringify(d,null,2)}
+}
+function show(d){
+ add(output,'h2',d.subject)
+ if(d.candidates?.length){
+  add(output,'p','Select a matching profile to screen the listed works. If none match, refine your search.')
+  for(const c of d.candidates){
+   let org=c.last_known_institutions.map(i=>i.display_name).join(', ')
+   const b=add(output,'button',[c.display_name,org,c.orcid||c.id,c.works_count+' listed works'].filter(Boolean).join(' · '),'person')
+   b.onclick=()=>run(c.id)
+  }
+  return
+ }
+ add(output,'p',d.limits)
+ const tools=add(output,'div','','tools')
+ const entries=[]
+ for(const state of ['review','gap','checked','off']){
+  if(!d.counts[state])continue
+  const b=add(tools,'button',d.counts[state]+' '+state)
+  b.onclick=()=>entries.forEach(x=>x.hidden=x.dataset.state!==state)
+ }
+ add(tools,'button','Show all').onclick=()=>entries.forEach(x=>x.hidden=false)
+ add(tools,'button','Save JSON').onclick=()=>{
+  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}))
+  link.download='audit-report.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+ }
+ add(tools,'button','Print').onclick=()=>window.print()
+ for(const state of ['review','gap','checked','off'])for(const e of d.checks.filter(c=>c.state===state)){
+  const box=add(output,'details','');entries.push(box);box.dataset.state=state
+  const row=add(box,'summary','');add(row,'span',state,'tag '+state);add(row,'b',e.check);add(row,'span',e.summary)
+  if(e.details!=null)evidence(box,e)
+ }
+}
+async function run(author){
+ const file=$('upload').files[0], query=$('query').value.trim(),status=$('status')
+ output.replaceChildren()
+ if(fileMode?!file:!query){status.textContent=fileMode?'Choose a file first.':'Enter a DOI or researcher name.';return}
+ if(fileMode&&file.size>25*1024*1024){status.textContent='Choose a file up to 25 MB.';return}
+ const headers={'X-Audit':'__NONCE__'}
+ if(fileMode){
+  headers['X-Format']=file.name.slice(file.name.lastIndexOf('.')).toLowerCase()
+  if($('online').checked)headers['X-Online']='yes'
+  if($('images').checked)headers['X-Images']='yes'
+ }
+ status.textContent='Running applicable checks… Large portfolios can take several minutes.'
+ const controls=Array.from($('form').elements);controls.forEach(x=>x.disabled=true)
+ try{
+  const res=await fetch('/run',{method:'POST',headers,body:fileMode?file:JSON.stringify({query,author,grants:$('grants').checked})})
+  const d=await res.json()
+  if(!res.ok){status.textContent=d.error||'Reload this page and try again.';return}
+  if(fileMode)d.subject=file.name
+  status.textContent=d.candidates?.length?'Identity confirmation required':'Report ready · '+new Date(d.created).toLocaleString()
+  show(d);status.scrollIntoView({block:'nearest'})
+ }catch{status.textContent='Could not display a report. Check the local app and retry.'}
+ finally{controls.forEach(x=>x.disabled=false)}
+}
+$('form').onsubmit=e=>{e.preventDefault();run(null)}
+</script>
+</html>
