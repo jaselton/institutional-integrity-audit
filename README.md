@@ -32,6 +32,8 @@ Open the clone. Cursor reads `AGENTS.md` and the project skills under `.cursor/s
 ### Chat assistant
 Paste [CHAT_PROMPT.md](CHAT_PROMPT.md). If the assistant can read files, also give it this repository.
 
+Optional [claim review worksheet](templates/claim-impact.md) and [guide to tracing the effect of a finding](docs/claim-impact.md).
+
 Full onboarding, including sample conversations for all three scopes: [docs/getting-started.md](docs/getting-started.md).
 
 ## Skills
