@@ -56,3 +56,21 @@ footer a{margin-right:18px}
 [hidden]{display:none!important}
 @media(max-width:620px){.intro{display:block;margin:30px 0 22px}#chart{display:none}.intro p{font-size:16px}.bar strong{font-size:15px;gap:7px}.bar a{font-size:13px}.actions{gap:12px}#submit{width:100%}summary span:last-child{min-width:100%}nav button{font-size:15px}nav{gap:14px}.bar{gap:5px}.tools{gap:6px}}
 @media print{header,form,footer,.intro,button,#status{display:none}details{break-inside:avoid}pre{max-height:none}}
+
+#review{margin:34px 0;padding:clamp(14px,3vw,28px);background:#e7eee8;color:#122e2c;border-radius:12px;overflow-wrap:anywhere}
+#review h2{font:normal 28px/1.15 Georgia,serif;margin:10px 0}
+#review summary{display:flex;align-items:center;justify-content:space-between;padding:16px;cursor:pointer}
+#review .body{padding:0 16px 18px}
+#review label{display:block;margin:14px 0;font-weight:600}
+#review :is(input,textarea,select){box-sizing:border-box;display:block;width:100%;min-width:0;margin:6px 0;padding:10px;font:normal 16px/1.45 system-ui;color:#103e39;background:white;border:1px solid #809991;border-radius:5px}
+#review textarea{min-height:96px;resize:vertical}
+#review .letter{min-height:300px}
+#review :is(button,a){display:inline-block;margin:6px 8px 8px 0;font-size:15px}
+#review ul{padding-left:20px}
+#review a{color:#105d4b;text-decoration:underline}
+#review #commercial summary{background:#103e39;color:white;border-radius:6px}
+#commercial .body{padding-top:16px}
+#review blockquote{border-left:3px solid #c9953d;padding-left:14px;margin:15px 0}
+#review #introEmail{background:#103e39;color:white;padding:10px 16px;border-radius:6px}
+@media print{#review,.nextAction{display:none!important}}
+#review [hidden],#review[hidden]{display:none!important}

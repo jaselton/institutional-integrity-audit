@@ -31,6 +31,61 @@
 </form>
 <div id="status" role="status">Loading the on-device engine…</div>
 <section id="report" tabindex="-1"></section>
+<aside id="review" hidden aria-labelledby="nextTitle">
+<small>Free workspace · No sign-up</small>
+<h2 id="nextTitle">What would you like to do next?</h2>
+<p>Nothing is sent automatically. Changing the input or running again clears these notes. Save any drafts you need first.</p>
+<details><summary><strong>01　Review the evidence</strong></summary>
+<div class="body">
+<label>Choose a check<select id="finding"></select></label>
+<p id="findingText"></p>
+<button id="inspect" type="button">Inspect original check</button>
+<p>Check the source, units and version. Could rounding, data extraction or a correction explain the result? A gap means evidence is missing.</p>
+<label>Public reference and exact location<input id="reference" placeholder="Paper, page and figure or award record"></label>
+<label>What did you independently verify?<textarea id="observation" placeholder="Describe the observation without inferring intent."></textarea></label>
+<label>Other explanations or missing records<textarea id="alternative"></textarea></label>
+<button data-save="evidence">Save evidence note</button>
+</div></details>
+<details><summary><strong>02　Request clarification</strong></summary>
+<div class="body">
+<label>Who would you like to ask?<select id="recipient"><option>Research team</option><option>Dean</option><option>Provost</option><option>Journal editor</option></select></label>
+<p>Use the notes from step 1 to draft a question. Review and remove sensitive details before sharing.</p>
+<button data-generate="question">Draft inquiry</button>
+</div></details>
+<details><summary><strong>03　Prepare a concern report</strong></summary>
+<div class="body">
+<p>Check the office’s scope, privacy terms and submission requirements before sharing. Links open external sites. No report is attached.</p>
+<label>Choose a review route<select id="route">
+<option>Institutional research integrity office</option>
+<option>Journal editor</option>
+<option>U.S. Public Health Service research integrity</option>
+<option>HHS program fraud, waste or abuse</option>
+<option>NSF oversight</option>
+</select></label>
+<p id="guidance"></p>
+<p>Include the source, what you checked, uncertainties and requested review. A screening result alone cannot establish misconduct. You decide whether to file separately.</p>
+<button data-generate="concern">Draft concern report</button>
+</div></details>
+<details><summary><strong>04　Follow the funding</strong></summary>
+<div class="body">
+<p>Possible leads from this report</p>
+<ul id="leads"></ul>
+<p>Compare the acknowledgments against the award number, recipient, investigator and dates. A name match alone is weak evidence. The full award amount does not measure loss.</p>
+<p>Search public records separately. These links open blank searches and send no report fields.</p>
+<div id="sources"></div>
+<label>Funding notes for your own records<textarea id="funding" placeholder="Agency, award ID, recipient, dates, source URL and evidence linking the award to the work"></textarea></label>
+<button data-save="funding">Save funding notes</button>
+</div></details>
+<details id="commercial"><summary><strong>05　Request a MaRQUE review</strong></summary>
+<div class="body">
+<small>Optional commercial service</small>
+<p>MaRQUE Analytics is the project founder’s company. Ask about an independent review of funding records. For a legal assessment of a possible qui tam case, consult qualified counsel. This introduction does not file a report.</p>
+<p>Open an email draft to <b>info@marqueanalytics.com</b>. Only the message below and a generic subject are prefilled. Leave out patient information, case details and attachments.</p>
+<blockquote id="draft">I used Institutional Integrity Audit and would like to discuss a federal funding review. Could we arrange an introductory call?</blockquote>
+<a id="introEmail">Open email draft ↗</a>
+</div></details>
+</aside>
+
 <footer><p>Automated checks surface leads. Confirm findings against the original records.</p>
 <a href="https://github.com/jaselton/institutional-integrity-audit/blob/main/docs/browser.md">Methods &amp; limits ↗</a> <a href="./credits.html">Open-source credits</a></footer>
 </main></body></html>
