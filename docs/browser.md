@@ -14,6 +14,18 @@ The browser reuses the toolkit's Python spreadsheet and record checks via Pyodid
 
 Review rows are leads. Gaps indicate missing evidence or checks that could not finish. Checked and off refer to individual operations. Each paper can generate several rows. The counts are neither misconduct findings nor independent validations of a paper. Expand a row for evidence and underlying data. Save JSON downloads the entire report, including any private identifiers and extracted values. Print uses the current view. Clear reloads the workspace and discards the in-memory report. Close the tab after handling sensitive inputs.
 
+## Next steps
+
+Both the browser and the installed interactive app include five actions on completed reports. Select **Next steps** beside the filters or scroll below the checks. No account, referral or payment is required.
+
+1. **Review the evidence.** Select a check and inspect its original data. Record a source location, a verified observation and alternative explanations. Notes stay with that check until you clear or rerun. Saving the evidence note includes the automated summary, which can contain private information.
+2. **Request clarification.** Choose a recipient and generate an editable letter from the selected check and your notes. Private filenames are omitted. Add only details you can share.
+3. **Prepare a concern report.** Choose the appropriate institution, journal or oversight route. Check the linked office’s scope and privacy terms yourself. Edit the draft and save it locally. Nothing is filed. Generating a fresh draft replaces edits.
+4. **Follow the funding.** Review Crossref funding statements when available or enable NIH and NSF lookups before confirming a public researcher. External searches open separately without prefilled report data. Verify each match against the award and publication. Save your funding notes separately.
+5. **Request a MaRQUE review.** This optional commercial introduction opens an email draft to the founder’s company. Only a fixed subject and generic message are supplied. Your email provider may save drafts. If sent, your sender identity and signature may be visible. Keep sensitive material out of email. Seek qualified counsel for legal questions.
+
+The actions do not change the JSON or printed report. Drafts stay in memory unless downloaded or copied. External sites receive ordinary browser traffic when opened. Input changes, a new run or a reload discard unsaved work.
+
 ## Rebuild or test
 
 From a checkout with Python 3.11 and Node 22 or newer, create and activate a virtual environment and run these commands.

@@ -25,6 +25,7 @@ function mode(files){
  clearResult()
 }
 function clearResult(){
+ clearActions()
  output.replaceChildren();current=null
  if(ready)status.textContent=''
 }
@@ -46,9 +47,10 @@ function workerMessage({data}){
   engine.postMessage({params:{...current.params,pdf:data.pdf},bytes:current.bytes},[current.bytes.buffer])
  }else if(data.report){
   const d=data.report
-  if(current.name)d.subject=current.name
+  const privateInput=Boolean(current.name)
+  if(privateInput)d.subject=current.name
   end(d.candidates?.length?'Confirm the correct profile':'Report ready · '+new Date(d.created).toLocaleString())
-  show(d)
+  show(d,privateInput)
   output.focus({preventScroll:true})
   output.scrollIntoView({block:'start'})
  }
@@ -114,7 +116,7 @@ function evidence(box,e){
  const pre=add(raw,'pre','')
  raw.ontoggle=()=>{if(raw.open&&!pre.textContent)pre.textContent=JSON.stringify(d,null,2)}
 }
-function show(d){
+function show(d,privateInput){
  add(output,'h2',d.subject)
  if(d.candidates?.length){
   add(output,'p','Select a matching profile to screen the listed works. If none match, refine your search.')
@@ -147,4 +149,5 @@ function show(d){
   const row=add(box,'summary','');add(row,'span',state,'tag '+state);add(row,'b',e.check);add(row,'span',e.summary)
   if(e.details!=null)evidence(box,e);else add(box,'div',e.state==='off'?'Optional check disabled.':'No further details available.','evidence')
  }
+ reportActions(d,entries,tools,privateInput)
 }

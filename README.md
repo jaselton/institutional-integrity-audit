@@ -8,6 +8,8 @@ This repository is a public workflow for people using Claude Code, Codex, Cursor
 
 No installation required. Try the sample paper, search a public DOI or researcher, or check a private file on your device. Private file mode makes no external identifier lookups. [How it works and what it checks](docs/browser.md)
 
+Choose **Next steps** in a completed report to inspect a check, draft a question, prepare a concern report, trace funding or request a conversation with MaRQUE Analytics. All five actions are free to use. Contacting the founder’s company about optional commercial services is voluntary. [Privacy and reporting guide](docs/browser.md#next-steps)
+
 ### [Watch a 19-second investigation](https://jaselton.github.io/institutional-integrity-audit/investigation.mp4)
 
 Paste a paper’s ID (DOI), click **Run checks**, then open **Public notices**. In this example, two papers in the reference list had corrections. You can [try the same DOI](https://jaselton.github.io/institutional-integrity-audit/) with `10.1038/nature12373`.

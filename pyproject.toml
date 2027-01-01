@@ -35,4 +35,4 @@ rngdetect = "https://github.com/The-Metascience-Observatory/metascience-observat
 where = ["src"]
 
 [tool.setuptools.package-data]
-integrity_audit = ["py.typed", "intake.html"]
+integrity_audit = ["py.typed", "intake.html", "actions.html", "actions.js", "actions.css"]

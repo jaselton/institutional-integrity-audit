@@ -41,6 +41,7 @@ summary span:last-child{flex:1;min-width:150px}
 .tools button{padding:8px 11px;font-size:14px}
 [hidden]{display:none!important}
 @media print{form,button,#status,h1,#intro{display:none}pre{max-height:none}details{break-inside:avoid}}
+/* REPORT_CSS */
 </style>
 <main>
 <header><b>Institutional Integrity Audit</b><span>Local workspace</span></header>
@@ -63,20 +64,22 @@ summary span:last-child{flex:1;min-width:150px}
 </form>
 <div role="status" id="status"></div>
 <section id="report"></section>
+<!-- REPORT_ACTIONS -->
 </main>
 <script nonce="__NONCE__">
 const $=id=>document.getElementById(id), output=$('report')
 const add=(el,tag,text,cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;el.append(x);return x}
+function clearReport(){clearActions();output.replaceChildren()}
 let fileMode=false
 function mode(files){
  fileMode=files;$('publicBox').hidden=files;$('fileBox').hidden=!files
  $('fileTab').setAttribute('aria-pressed',String(files));$('publicTab').setAttribute('aria-pressed',String(!files))
  $('online').checked=$('images').checked=false
- $('status').textContent='';output.replaceChildren()
+ $('status').textContent='';clearReport()
 }
 $('fileTab').onclick=()=>mode(true);$('publicTab').onclick=()=>mode(false)
-$('upload').onchange=()=>{$('online').checked=$('images').checked=false;output.replaceChildren()}
-$('query').oninput=()=>output.replaceChildren()
+$('upload').onchange=()=>{$('online').checked=$('images').checked=false;clearReport()}
+$('query').oninput=()=>clearReport()
 function evidence(box,e){
  const d=e.details,wrap=add(box,'div','','evidence'),list=add(wrap,'ul','')
  function line(text,doi){
@@ -136,10 +139,11 @@ function show(d){
   const row=add(box,'summary','');add(row,'span',state,'tag '+state);add(row,'b',e.check);add(row,'span',e.summary)
   if(e.details!=null)evidence(box,e)
  }
+ reportActions(d,entries,tools,fileMode)
 }
 async function run(author){
  const file=$('upload').files[0], query=$('query').value.trim(),status=$('status')
- output.replaceChildren()
+ clearReport()
  if(fileMode?!file:!query){status.textContent=fileMode?'Choose a file first.':'Enter a DOI or researcher name.';return}
  if(fileMode&&file.size>25*1024*1024){status.textContent='Choose a file up to 25 MB.';return}
  const headers={'X-Audit':'__NONCE__'}
@@ -161,5 +165,6 @@ async function run(author){
  finally{controls.forEach(x=>x.disabled=false)}
 }
 $('form').onsubmit=e=>{e.preventDefault();run(null)}
+/* REPORT_JS */
 </script>
 </html>

@@ -34,6 +34,12 @@ with ZipFile(out/'engine.zip','w',compression=ZIP_DEFLATED) as archive:
     archive.write(web/'bridge.py','bridge.py')
 for name in ['index.html','app.js','style.css','worker.js','pdf.mjs','credits.html']:
     copyfile(web/name,out/name)
+for name, ext in [('index.html','html'),('app.js','js'),('style.css','css')]:
+    path = out/name
+    content = path.read_text(encoding='utf-8')
+    actions = (root/'src/integrity_audit'/('actions.'+ext)).read_text(encoding='utf-8')
+    path.write_text(content.replace('<!-- REPORT_ACTIONS -->', actions) if ext=='html'
+                    else content+'\n'+actions, encoding='utf-8')
 copyfile(root/'examples/evidence/practice-paper.pdf',out/'exercise.pdf')
 copyfile(root/'docs/investigation.mp4',out/'investigation.mp4')
 (out/'.nojekyll').touch()

@@ -35,6 +35,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Host") != self.server.host or self.path != "/":
             return self.reply(404, "{}")
         html = Path(__file__).with_name("intake.html").read_text(encoding="utf-8")
+        for marker, ext in [("<!-- REPORT_ACTIONS -->", "html"), ("/* REPORT_CSS */", "css"), ("/* REPORT_JS */", "js")]:
+            html = html.replace(marker, Path(__file__).with_name("actions." + ext).read_text(encoding="utf-8"))
         self.reply(200, html.replace("__NONCE__", self.server.token), "text/html")
 
     def do_POST(self):

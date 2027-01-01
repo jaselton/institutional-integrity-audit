@@ -30,7 +30,9 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as folder:
     page.wait_for_selector('#report>details')
     assert '2 compared · 1 candidates' in page.locator('#report').inner_text()
     assert page.evaluate('document.body.scrollWidth')<=390
+    assert page.locator('#review').is_visible()
     page.click('#fileTab')
+    assert page.locator('#review').is_hidden()
     book=write_xlsx(Path(folder)/'test.xlsx',{'Sheet':[['stated','plotted'],['7','6']],
             'Binary':[['n','binary mean','sd'],['10','0.20','0.30']]})
     tsv=Path(folder)/'private.tsv'
@@ -47,6 +49,48 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as folder:
             page.get_by_text('Save JSON',exact=True).click()
         d=json.loads(download.value.path().read_text())
         assert d['counts']['review'] and d['sha256'] and d['subject']==path.name
+        assert page.locator('#review>details').count()==5
+        page.click('.nextAction')
+        assert not page.locator('#reference').input_value()
+        page.click('#inspect')
+        assert page.locator('#report>details[open]').count()
+        page.fill('#reference','Figure 3')
+        page.fill('#observation','Check these rows')
+        page.fill('#alternative','Possible rounding')
+        for i,key in enumerate(['question','concern'],2):
+            page.locator('#review>details>summary').nth(i-1).click()
+            if i==2:
+                page.select_option('#recipient',label='Provost')
+            else:
+                for index in range(5):
+                    page.select_option('#route',index=index)
+                    assert page.locator('#guidance a').count()==int(index>=2)
+            page.click('[data-generate='+key+']')
+            letter=page.locator('.letter').nth(i-2)
+            assert 'Figure 3' in letter.input_value() and 'Possible rounding' in letter.input_value()
+            assert path.name not in letter.input_value()
+            assert ('Provost' if i==2 else 'NSF oversight') in letter.input_value()
+            letter.fill(letter.input_value()+' edited')
+            with page.expect_download() as draft_file:
+                page.get_by_text('Save draft',exact=True).nth(i-2).click()
+            assert draft_file.value.path().read_text().endswith(' edited')
+        page.locator('#review>details>summary').nth(3).click()
+        assert page.locator('#sources a[rel*=noreferrer]').count()==3
+        page.fill('#funding','Synthetic award 123')
+        for key,phrase in [('evidence','Figure 3'),('funding','Synthetic award 123')]:
+            with page.expect_download() as note_file:
+                page.click('[data-save='+key+']')
+            assert phrase in note_file.value.path().read_text()
+        page.click('#commercial summary')
+        from urllib.parse import unquote
+        draft=unquote(page.locator('#introEmail').get_attribute('href'))
+        assert draft == ('mailto:info@marqueanalytics.com?subject=Integrity Audit - funding review&body='
+                         'I used Institutional Integrity Audit and would like to discuss a federal funding review. '
+                         'Could we arrange an introductory call?')
+        assert 'MaRQUE' not in json.dumps(d)
+        page.emulate_media(media='print')
+        assert page.locator('#review').is_hidden()
+        page.emulate_media(media='screen')
         if path==tsv:
             assert '10.9999/private-test' in json.dumps(d)
             assert not page.locator('#report a').count()
@@ -66,6 +110,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as folder:
     page.fill('#query','Marie Curie')
     page.click('#submit')
     page.wait_for_selector('.person')
+    assert page.locator('#review').is_hidden()
     print('Author matches',page.locator('.person').count(),flush=True)
     page.fill('#query','10.1038/nature12373')
     page.click('#submit')
@@ -74,4 +119,6 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as folder:
     print(title, page.locator('#report').inner_text()[:490],flush=True)
     assert 'thermometry' in title.lower() and 'Public notices' in page.locator('#report').inner_text()
     assert not errors,errors
+    assert page.locator('#review>details').count()==5
+    assert page.locator('#introEmail').get_attribute('href').startswith('mailto:info@marqueanalytics.com?')
     browser.close()
