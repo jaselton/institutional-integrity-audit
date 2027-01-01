@@ -8,6 +8,14 @@ This repository is a public workflow for people using Claude Code, Codex, Cursor
 
 No installation required. Try the sample paper, search a public DOI or researcher, or check a private file on your device. Private file mode makes no external identifier lookups. [How it works and what it checks](docs/browser.md)
 
+### [Watch a 19-second investigation](https://jaselton.github.io/institutional-integrity-audit/investigation.mp4)
+
+Paste a paper’s ID (DOI), click **Run checks**, then open **Public notices**. In this example, two papers in the reference list had corrections. You can [try the same DOI](https://jaselton.github.io/institutional-integrity-audit/) with `10.1038/nature12373`.
+
+[![Animated walkthrough showing a DOI search and two correction notices in the reference list](docs/investigation.gif)](https://jaselton.github.io/institutional-integrity-audit/investigation.mp4)
+
+[Play with sound](https://jaselton.github.io/institutional-integrity-audit/investigation.mp4) · [Download the MP4](https://raw.githubusercontent.com/jaselton/institutional-integrity-audit/main/docs/investigation.mp4) · Loading times shortened.
+
 ## Run the installed version
 
 Run `integrity-audit app` after installation. Paste a DOI, confirm a researcher profile or choose a PDF, Excel workbook, CSV or TSV. The local app selects checks from the available evidence, shows missing coverage and lets you save the report. Uploaded files stay local by default.

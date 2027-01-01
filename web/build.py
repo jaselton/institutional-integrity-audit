@@ -35,4 +35,5 @@ with ZipFile(out/'engine.zip','w',compression=ZIP_DEFLATED) as archive:
 for name in ['index.html','app.js','style.css','worker.js','pdf.mjs','credits.html']:
     copyfile(web/name,out/name)
 copyfile(root/'examples/evidence/practice-paper.pdf',out/'exercise.pdf')
+copyfile(root/'docs/investigation.mp4',out/'investigation.mp4')
 (out/'.nojekyll').touch()
