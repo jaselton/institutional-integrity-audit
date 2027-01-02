@@ -195,6 +195,32 @@ function reportActions(d,entries,tools,privateInput){
  const finding=$('finding')
  const checks=['review','gap','checked','off'].flatMap(state=>d.checks.filter(c=>c.state===state))
  checks.forEach((c,i)=>add(finding,'option',(i+1)+' · '+c.check+' · '+c.state))
+ const index=checks.findIndex(c=>c.check==='Country flags')
+ if(index>=0 && checks[index].details?.groups){
+  const box=entries[index], data=checks[index].details
+  const section=document.createElement('div')
+  section.className='evidence'
+  box.querySelector('summary').after(section)
+  add(section,'p','OpenAlex institutions on each paper. Each work counts once per country and may appear in several. Check retractions against publisher notices. Country labels describe institutions only.')
+  const names=new Intl.DisplayNames(['en'],{type:'region'})
+  const groups=Object.entries(data.groups).sort(([a,x],[b,y])=>y.retractions-x.retractions||a.localeCompare(b))
+  for(const [code,g] of groups){
+   const row=add(section,'details','')
+   const summary=add(row,'summary','')
+   const flag=String.fromCodePoint(...Array.from(code,c=>127397+c.charCodeAt(0)))
+   add(summary,'b',flag+' '+names.of(code)+' ('+code+')')
+   add(summary,'span','Works '+g.papers.length+' · Retraction flags '+g.retractions,'tag '+(g.retractions?'review':'checked'))
+   const list=add(row,'ul','')
+   for(const paper of g.papers){
+    const li=add(list,'li',(paper.retracted?'Verify retraction · ':'')+(paper.doi||paper.id)+' · '+paper.institutions.join(', ')+' ')
+    const id=paper.id.split('/').pop()
+    if(/^W[0-9]+$/.test(id))external(li,'https://openalex.org/'+id,'Source')
+   }
+  }
+  if(data.incomplete.length)add(section,'p','Missing or potentially truncated affiliation records · '+data.incomplete.length+' works. See full check data for IDs.')
+  const jump=add(tools,'button','Country flags')
+  jump.onclick=()=>{finding.selectedIndex=index;finding.onchange();$('inspect').click()}
+ }
  const selected=()=>checks[finding.selectedIndex]
  const update=()=>{$('findingText').textContent=selected()?.summary||'No completed checks available.'}
  update()
