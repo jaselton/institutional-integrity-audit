@@ -14,6 +14,14 @@ Choose **Check p-values** to compare printed statistics with reported probabilit
 
 Choose **Next steps** in a completed report to inspect a check, draft a question, prepare a concern report, trace funding or request a conversation with MaRQUE Analytics. All five actions are free to use. Contacting the founder’s company about optional commercial services is voluntary. [Privacy and reporting guide](docs/browser.md#next-steps)
 
+### [Watch the retraction check in 16 seconds](https://jaselton.github.io/institutional-integrity-audit/retraction-checks.mp4)
+
+Both papers were retracted. For each notice, the publisher’s update in Crossref says “erratum” (a correction), while Retraction Watch says “retraction.” The check matches the notice IDs so you can see where the labels disagree.
+
+[![Two retraction notices with conflicting publisher and Retraction Watch labels. Open the full video.](docs/retraction-checks.gif)](https://jaselton.github.io/institutional-integrity-audit/retraction-checks.mp4)
+
+[Try it yourself](https://jaselton.github.io/institutional-integrity-audit/) with `10.1016/S0140-6736(20)31180-6`. Choose **Run checks**, then **Publication history** → **Notice classification**.
+
 ### [Watch a 19-second investigation](https://jaselton.github.io/institutional-integrity-audit/investigation.mp4)
 
 Paste a paper’s ID (DOI), click **Run checks**, then open **Public notices**. In this example, two papers in the reference list had corrections. You can [try the same DOI](https://jaselton.github.io/institutional-integrity-audit/) with `10.1038/nature12373`.

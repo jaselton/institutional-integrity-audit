@@ -43,4 +43,5 @@ for name, ext in [('index.html','html'),('app.js','js'),('style.css','css')]:
 copyfile(root/'examples/history.json',out/'history.json')
 copyfile(root/'examples/evidence/practice-paper.pdf',out/'exercise.pdf')
 copyfile(root/'docs/investigation.mp4',out/'investigation.mp4')
+copyfile(root/'docs/retraction-checks.mp4',out/'retraction-checks.mp4')
 (out/'.nojekyll').touch()
