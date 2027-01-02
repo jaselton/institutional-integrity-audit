@@ -23,7 +23,7 @@ from .http import add_query, request_json
 from .hygiene import check_works
 from .ids import DOI_RE, normalize_doi
 from .notices import check_notices
-from .openalex import list_works, resolve_author
+from .openalex import affiliation_flags, list_works, resolve_author
 from .review import binary, compare_reference, trial
 from .sheets import check_spreadsheet, load_table
 from .stats import compare_sample_counts, recompute_from_table
@@ -166,6 +166,43 @@ class Audit:
             self.add("Reference comparison", f"{counts['review']} field mismatches · {counts['gap']} incomplete pairs",
                      pairs, "review" if counts["review"] else "gap" if counts["gap"] else "checked")
 
+    def countries(self, works):
+        groups = {}
+        seen = set()
+        incomplete = []
+        for work in works:
+            key = work.get("id") or work.get("doi")
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            countries = work.get("institutions_by_country") or {}
+            if work.get("affiliation_gap") or not countries:
+                incomplete.append(key)
+            for code, names in countries.items():
+                group = groups.setdefault(code, {"papers": [], "retractions": 0})
+                flag = work.get("is_retracted") is True
+                group["retractions"] += int(flag)
+                group["papers"].append(dict(id=key, doi=work.get("doi"), institutions=names,
+                                            retracted=flag))
+        flagged = [code for code, group in groups.items() if group["retractions"]]
+        summary = f"Countries {len(groups)} · Distinct works {len(seen)} · Incomplete {len(incomplete)}"
+        if flagged:
+            summary += " · Check retraction records for " + ", ".join(sorted(flagged))
+        self.add("Country flags", summary,
+                 {"groups": groups, "incomplete": incomplete, "source": "OpenAlex work affiliations"},
+                 "review" if flagged else "gap" if incomplete or not groups else "checked")
+
+    def paper_countries(self, doi):
+        url = add_query("https://api.openalex.org/works", {
+            "filter": "doi:" + doi, "select": "id,doi,authorships,is_retracted"})
+        matches = [w for w in request_json(url)["results"] if normalize_doi(w.get("doi")) == doi]
+        if len(matches) != 1:
+            self.gap("Country flags", "No unique OpenAlex work match. Verify the paper’s affiliations.")
+            return
+        w = matches[0]
+        self.countries([dict(id=w.get("id"), doi=doi, is_retracted=w.get("is_retracted"),
+                             **affiliation_flags(w))])
+
     def paper(self, doi):
         self.report["subject"] = doi
         self.report["kind"] = "DOI"
@@ -183,6 +220,7 @@ class Audit:
                                       year=str(ref.get("year") or ""), venue=ref.get("journal-title"),
                                       first_author=ref.get("author")))
             self.bibliography(paper.get("reference-count"))
+        self.attempt("Country flags", lambda: self.paper_countries(doi))
         self.attempt("Open full text", lambda: self.open_article(doi))
         self.notices(list(dict.fromkeys([doi] + [r["doi"] for r in self.refs if r["doi"]]
                                          + sorted(self.identifiers))))
@@ -273,6 +311,7 @@ class Audit:
             distinct = len({w["id"] for w in works if w.get("id")})
             self.add("Publication coverage", f"{distinct} distinct records · {total} expected", works,
                      "checked" if distinct == total == len(works) and works else "gap")
+            self.countries(works)
             self.hygiene(works)
             self.notices([w["doi"] for w in works if w.get("doi")])
             missing = [w for w in works if not w.get("doi")]

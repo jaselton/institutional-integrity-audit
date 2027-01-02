@@ -41,3 +41,9 @@ python -m http.server 8731 --bind 127.0.0.1 --directory web/dist
 In a second terminal in the same environment run `python web/smoke.py http://127.0.0.1:8731/`. The test takes the browser offline after startup, checks synthetic files, asserts zero new requests and verifies report exports. It then reconnects for public author and DOI queries. Live data and service availability vary. To test a deployment pass its full URL ending in a slash. Set CHROME to an installed Chromium browser path if needed.
 
 The Pages publishing source is the root of the separate gh-pages branch. Only the generated contents of web/dist belong there. Rebuild and rerun the smoke test when updating application code. The app serves its own dependencies. [Licenses and source links](https://jaselton.github.io/institutional-integrity-audit/credits.html) · [Method credits](method-credits.md)
+
+## Country flags
+
+In a public DOI or confirmed researcher report, choose **Country flags**. Open a country to see its papers, listed institutions and OpenAlex source links. The DOI lookup requests the target work's authorships from OpenAlex. Private files trigger no country lookup.
+
+A review flag means at least one distinct work in that group carries an OpenAlex retraction marker. Verify the publisher notice and reason. Each work counts once per affiliated country, so country totals overlap. The incomplete count includes missing institution codes and potentially truncated author lists. Coverage is limited to returned records. These are institutional locations on publications, not individual nationality or country error rates. The same evidence thresholds apply everywhere.

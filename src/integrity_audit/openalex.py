@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from typing import Any, Callable
 
 from integrity_audit.errors import AuditError
@@ -305,6 +306,26 @@ def lookup_works_by_doi(
     return found
 
 
+
+def affiliation_flags(item):
+    """Only attributed institutions on this work. Never infer from a name or profile."""
+    countries = {}
+    authorships = item.get("authorships") or []
+    missing = not authorships or len(authorships) >= 100
+    for author in authorships:
+        institutions = author.get("institutions") or []
+        if not institutions:
+            missing = True
+        for institution in institutions:
+            code = str(institution.get("country_code") or "").strip().upper()
+            if not re.fullmatch("[A-Z]{2}", code) or code in {"XX", "ZZ"}:
+                missing = True
+                continue
+            countries.setdefault(code, set()).add(institution.get("display_name") or "Unnamed institution")
+    return {"institutions_by_country": {k: sorted(v) for k, v in sorted(countries.items())},
+            "affiliation_gap": missing}
+
+
 def _simplify_work(item: dict[str, Any], author_id: str | None) -> dict[str, Any]:
     authorships = item.get("authorships") or []
     position = None
@@ -330,6 +351,7 @@ def _simplify_work(item: dict[str, Any], author_id: str | None) -> dict[str, Any
         "is_oa": bool(item.get("is_oa") or oa.get("is_oa")),
         "oa_url": oa.get("oa_url") or location.get("pdf_url") or location.get("landing_page_url"),
         "venue": source.get("display_name"),
+        **affiliation_flags(item),
         "author_count": len(authorships),
         "author_position": position,
         "author_index": position_index,
