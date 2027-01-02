@@ -47,7 +47,7 @@ def lookup_updates(
         params: dict[str, Any] = {
             "filter": ",".join(f"doi:{doi}" for doi in chunk),
             "rows": max(len(chunk), 1),
-            "select": "DOI,title,updated-by,update-to,type,author,published,container-title",
+            "select": "DOI,title,updated-by,update-to,type,author,published,container-title,funder",
         }
         if email:
             params["mailto"] = email

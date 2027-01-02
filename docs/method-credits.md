@@ -14,3 +14,7 @@ These six independently written checks and fictional fixtures are maintained her
 Thanks to the RefChecker and rwcheck contributors, K-Dense Inc., the scrutiny authors, Phillipe Cardenuto and the Clinical Trial Change Monitor project. K-Dense references include citation-management, database-lookup, scientific-critical-thinking and peer-review. For the statistical background see [scrutiny’s DEBIT documentation](https://lhdjung.github.io/scrutiny/reference/debit.html). The implementation here uses a conservative interval rule and can differ at rounding ties.
 
 The earlier claim review worksheet has [its own method credits](claim-impact.md). Review permissions again before importing any external material.
+
+## Publication history
+
+Credit to [The Asturias Project](https://asturiasproject.com/methods.html) for the retraction tracker, records comparisons and Built on Sand analysis, and for public discussions of [missing results](https://x.com/AsturiasProject/status/2139102644065239280) and [federal funding](https://x.com/AsturiasProject/status/2138795927297302661). Our [12 screens](history.md) are independent implementations and extensions. We use no Asturias code or datasets. This project has no affiliation with Asturias.

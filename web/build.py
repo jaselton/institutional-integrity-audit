@@ -27,7 +27,7 @@ license_text = distribution('defusedxml').read_text('LICENSE')
 assert license_text
 (out/'defusedxml-LICENSE.txt').write_text(license_text)
 with ZipFile(out/'engine.zip','w',compression=ZIP_DEFLATED) as archive:
-    for name in '__init__ intake significance rng ids review sheets stats grants errors notices xlsx openalex crossref http hygiene io_util'.split():
+    for name in '__init__ history intake significance rng ids review sheets stats grants errors notices xlsx openalex crossref http hygiene io_util'.split():
         archive.write(root/'src/integrity_audit'/f'{name}.py',f'integrity_audit/{name}.py')
     for path in Path(defusedxml.__file__).parent.glob('*.py'):
         archive.write(path,'defusedxml/'+path.name)
@@ -40,6 +40,7 @@ for name, ext in [('index.html','html'),('app.js','js'),('style.css','css')]:
     actions = (root/'src/integrity_audit'/('actions.'+ext)).read_text(encoding='utf-8')
     path.write_text(content.replace('<!-- REPORT_ACTIONS -->', actions) if ext=='html'
                     else content+'\n'+actions, encoding='utf-8')
+copyfile(root/'examples/history.json',out/'history.json')
 copyfile(root/'examples/evidence/practice-paper.pdf',out/'exercise.pdf')
 copyfile(root/'docs/investigation.mp4',out/'investigation.mp4')
 (out/'.nojekyll').touch()

@@ -16,7 +16,7 @@ from urllib.request import urlopen
 
 from defusedxml.ElementTree import fromstring
 
-from . import rng
+from . import rng, history
 from .errors import AuditError
 from .grants import lookup_grants
 from .http import add_query, request_json
@@ -99,6 +99,8 @@ class Audit:
         self.identifiers = {}
         self.outcomes = {}
         self.screen = Screen()
+        self.oa, self.med, self.catalog, self.contexts = {}, {}, {}, {}
+        self.body_fields = {}
 
     def add(self, name, summary, details=None, state="checked"):
         self.entries.append(dict(check=name, summary=summary, state=state, details=details))
@@ -147,6 +149,7 @@ class Audit:
         if result is None:
             return
         papers = result["papers"]
+        self.catalog.update(metadata)
         alerts = [p for p in papers if p["updates"] or p["is_retracted"]]
         self.add("Public notices", f"{len(alerts)} of {len(papers)} identifiers have flags or updates",
                  alerts, "review" if alerts else "checked")
@@ -199,12 +202,13 @@ class Audit:
 
     def paper_countries(self, doi):
         url = add_query("https://api.openalex.org/works", {
-            "filter": "doi:" + doi, "select": "id,doi,authorships,is_retracted"})
+            "filter": "doi:" + doi, "select": "id,doi,authorships,is_retracted,counts_by_year"})
         matches = [w for w in request_json(url)["results"] if normalize_doi(w.get("doi")) == doi]
         if len(matches) != 1:
             self.gap("Country flags", "No unique OpenAlex work match. Verify the paper’s affiliations.")
             return
         w = matches[0]
+        self.oa = w
         self.countries([dict(id=w.get("id"), doi=doi, is_retracted=w.get("is_retracted"),
                              **affiliation_flags(w))])
 
@@ -230,11 +234,36 @@ class Audit:
         self.notices(list(dict.fromkeys([doi] + [r["doi"] for r in self.refs if r["doi"]]
                                          + sorted(self.identifiers))))
         self.versions()
+        self.attempt("Publication history", lambda: self.history(doi,paper))
+
+    def history(self, doi=None, paper=None):
+        stamp = self.report["created"]
+        docs, citations, notices = [], [], []
+        if doi:
+            docs.append(history.record(doi, paper or self.catalog.get(doi,{}), self.med, self.oa, stamp))
+        if doi and self.body_fields:
+            docs[0].setdefault("versions",[]).append(dict(at=stamp,source="Europe PMC section hashes",fields=self.body_fields))
+        published = self.med.get("firstPublicationDate")
+        for key,item in self.catalog.items():
+            if not key or key == doi:
+                continue
+            rec = history.record(key,item,{},{},stamp)
+            if rec["is_notice"]:
+                notices.append(dict(doi=key,title=rec["title"]))
+            if doi and not rec["retracted"]:
+                continue
+            docs.append(rec)
+            if doi and key in {r["doi"] for r in self.refs}:
+                citations.append(dict(target=key,citing=doi,published=published,context=self.contexts.get(key,"")))
+        history.attach(self,dict(papers=docs,citations=citations,notices=notices))
 
     def open_article(self, doi):
         base = "https://www.ebi.ac.uk/europepmc/webservices/rest/"
-        search = add_query(base + "search", {"query": f'DOI:"{doi}"', "format": "json"})
+        search = add_query(base + "search", {"query": f'DOI:"{doi}"', "format": "json", "resultType": "core"})
         records = request_json(search)["resultList"]["result"]
+        exact = [r for r in records if r.get("source")=="MED" and (r.get("doi") or "").lower()==doi]
+        if len(exact)==1:
+            self.med=exact[0]
         ids = {r["pmcid"] for r in records if (r.get("doi") or "").casefold() == doi
                and r.get("isOpenAccess") == "Y" and re.fullmatch(r"PMC[0-9]+", r.get("pmcid") or "")}
         if len(ids) != 1:
@@ -257,8 +286,20 @@ class Audit:
             self.gap("Open full text", "Article identity or body could not be confirmed.")
             return
         body = root.find("./body")
+        refs = {r.get("id"):normalize_doi(r.findtext(".//pub-id[@pub-id-type='doi']") or "")
+                for r in root.findall(".//ref") if r.get("id")}
         for i, paragraph in enumerate(body.iter("p"), 1):
+            for x in paragraph.findall(".//xref[@ref-type='bibr']"):
+                for rid in x.get("rid","").split():
+                    if refs.get(rid):
+                        self.contexts.setdefault(refs[rid],"".join(paragraph.itertext())[:1500])
             self.scan_text("".join(paragraph.itertext()), f"Article paragraph {i}")
+        for sec in body.findall(".//sec"):
+            label = (sec.findtext("title") or "").strip().lower()
+            if label in ("results","discussion","conclusions","conclusion","findings"):
+                content = " ".join("".join(p.itertext()) for p in sec.iter("p"))
+                if content:
+                    self.body_fields[label] = hashlib.sha256(" ".join(content.split()).encode()).hexdigest()
         tables = list(body.iter("table"))
         done = 0
         with tempfile.TemporaryDirectory() as tmp:
@@ -319,6 +360,7 @@ class Audit:
             self.countries(works)
             self.hygiene(works)
             self.notices([w["doi"] for w in works if w.get("doi")])
+            self.attempt("Publication history", self.history)
             missing = [w for w in works if not w.get("doi")]
             if missing:
                 self.add("Missing DOI", f"{len(missing)} works need manual lookup", missing, "gap")

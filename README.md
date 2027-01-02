@@ -8,6 +8,8 @@ This repository is a public workflow for people using Claude Code, Codex, Cursor
 
 No installation required. Try the sample paper, search a public DOI or researcher, or check a private file on your device. Private file mode makes no external identifier lookups. [How it works and what it checks](docs/browser.md)
 
+Explore **Publication history** for 12 checks inspired by [The Asturias Project](https://asturiasproject.com/methods.html). Try eight real papers, inspect conflicting notices and compare saved reports privately. [Methods, inputs and worked example](docs/history.md)
+
 Choose **Check p-values** to compare printed statistics with reported probabilities, see results near .05 and find passages to check against the study plan. [Examples and assumptions](docs/statistical-reporting.md)
 
 Choose **Next steps** in a completed report to inspect a check, draft a question, prepare a concern report, trace funding or request a conversation with MaRQUE Analytics. All five actions are free to use. Contacting the founder’s company about optional commercial services is voluntary. [Privacy and reporting guide](docs/browser.md#next-steps)

@@ -63,6 +63,12 @@ class BrowserAudit(intake.Audit):
 
 def run(params, data):
     p = json.loads(params)
+    if p.get('ext')=='.json':
+        from integrity_audit.history import attach,combine
+        audit = BrowserAudit()
+        audit.report.update(subject="Publication history", kind="JSON")
+        attach(audit,combine(json.loads(raw) for raw in p['records']))
+        return json.dumps(audit.finish(),allow_nan=False)
     if p.get('ext'):
         audit = BrowserAudit()
         with tempfile.TemporaryDirectory() as tmp:
