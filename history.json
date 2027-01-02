@@ -1,0 +1,379 @@
+{
+  "papers": [
+    {
+      "doi": "10.1056/nejmoa2007621",
+      "title": "RETRACTED: Cardiovascular Disease, Drug Therapy, and Mortality in Covid-19",
+      "indexes": {
+        "publisher": false,
+        "retraction-watch": true,
+        "PubMed": true,
+        "OpenAlex": true
+      },
+      "updates": [
+        {
+          "doi": "10.1056/nejme2020822",
+          "type": "expression_of_concern",
+          "source": "retraction-watch",
+          "date": "2020-06-02"
+        },
+        {
+          "doi": "10.1056/nejmc2021225",
+          "type": "retraction",
+          "source": "retraction-watch",
+          "date": "2020-06-04"
+        }
+      ],
+      "is_notice": false,
+      "retracted": true,
+      "retracted_on": "2020-06-04",
+      "year": 2020,
+      "venue": "New England Journal of Medicine",
+      "counts": {},
+      "authors": [
+        {
+          "name": "Mandeep R. Mehra",
+          "orcid": "https://orcid.org/0000-0001-8683-7044"
+        },
+        {
+          "name": "Sapan S. Desai",
+          "orcid": "https://orcid.org/0000-0002-5402-0176"
+        }
+      ],
+      "grants": [],
+      "versions": [
+        {
+          "at": "2027-01-02T05:43:17.475453+00:00",
+          "source": "Crossref",
+          "fields": {
+            "title": "RETRACTED: Cardiovascular Disease, Drug Therapy, and Mortality in Covid-19"
+          }
+        },
+        {
+          "at": "2027-01-02T05:50:02.104375+00:00",
+          "source": "Crossref",
+          "fields": {
+            "title": "RETRACTED: Cardiovascular Disease, Drug Therapy, and Mortality in Covid-19"
+          }
+        }
+      ],
+      "resources": {
+        "https://api.crossref.org/works/10.1056/NEJMoa2007621": {
+          "2027-01-02": 200
+        }
+      }
+    },
+    {
+      "doi": "10.1016/s0140-6736(20)31180-6",
+      "title": "RETRACTED: Hydroxychloroquine or chloroquine with or without a macrolide for treatment of COVID-19: a multinational registry analysis",
+      "indexes": {
+        "publisher": true,
+        "retraction-watch": true,
+        "PubMed": true,
+        "OpenAlex": true
+      },
+      "updates": [
+        {
+          "doi": "10.1016/s0140-6736(20)31290-3",
+          "type": "expression_of_concern",
+          "source": "retraction-watch",
+          "date": "2020-06-03"
+        },
+        {
+          "doi": "10.1016/s0140-6736(20)31249-6",
+          "type": "correction",
+          "source": "retraction-watch",
+          "date": "2020-05-30"
+        },
+        {
+          "doi": "10.1016/s0140-6736(20)31324-6",
+          "type": "retraction",
+          "source": "retraction-watch",
+          "date": "2020-06-05"
+        },
+        {
+          "doi": "10.1016/s0140-6736(20)31174-0",
+          "type": "retraction",
+          "source": "publisher",
+          "date": "2020-05-22"
+        },
+        {
+          "doi": "10.1016/s0140-6736(20)31324-6",
+          "type": "erratum",
+          "source": "publisher",
+          "date": "2020-06-13"
+        },
+        {
+          "doi": "10.1016/s0140-6736(20)31528-2",
+          "type": "erratum",
+          "source": "publisher",
+          "date": "2020-07-18"
+        },
+        {
+          "doi": "10.1016/s0140-6736(20)31249-6",
+          "type": "erratum",
+          "source": "publisher",
+          "date": "2020-05-30"
+        }
+      ],
+      "is_notice": false,
+      "retracted": true,
+      "retracted_on": null,
+      "year": 2020,
+      "venue": "The Lancet",
+      "counts": {},
+      "authors": [
+        {
+          "name": "Mandeep R Mehra",
+          "orcid": null
+        },
+        {
+          "name": "Sapan S Desai",
+          "orcid": null
+        }
+      ],
+      "grants": []
+    },
+    {
+      "doi": "10.1056/nejmoa2007764",
+      "title": "Remdesivir for the Treatment of Covid-19 \u2014 Final Report",
+      "indexes": {
+        "publisher": false,
+        "retraction-watch": false,
+        "PubMed": false,
+        "OpenAlex": false
+      },
+      "updates": [],
+      "is_notice": false,
+      "retracted": false,
+      "retracted_on": null,
+      "year": 2020,
+      "venue": "New England Journal of Medicine",
+      "counts": {},
+      "authors": [],
+      "grants": [
+        "National Cancer Institute / HHSN261200800001E",
+        "National Cancer Institute / HHSN261201500003I"
+      ]
+    },
+    {
+      "doi": "10.1056/nejmoa1200303",
+      "title": "RETRACTED: Primary Prevention of Cardiovascular Disease with a Mediterranean Diet",
+      "indexes": {
+        "publisher": false,
+        "retraction-watch": true,
+        "PubMed": true,
+        "OpenAlex": true
+      },
+      "updates": [
+        {
+          "doi": "10.1056/nejmc1806491",
+          "type": "retraction",
+          "source": "retraction-watch",
+          "date": "2018-06-13"
+        }
+      ],
+      "is_notice": false,
+      "retracted": true,
+      "retracted_on": "2018-06-13",
+      "year": 2013,
+      "venue": "New England Journal of Medicine",
+      "counts": {
+        "2020": 324,
+        "2019": 399,
+        "2018": 600,
+        "2017": 636
+      },
+      "authors": [],
+      "grants": [],
+      "replaced": true
+    },
+    {
+      "doi": "10.1056/nejmoa1212914",
+      "title": "Cardiovascular Effects of Intensive Lifestyle Intervention in Type 2 Diabetes",
+      "indexes": {
+        "publisher": false,
+        "retraction-watch": false,
+        "PubMed": false,
+        "OpenAlex": false
+      },
+      "updates": [],
+      "is_notice": false,
+      "retracted": false,
+      "retracted_on": null,
+      "year": 2013,
+      "venue": "New England Journal of Medicine",
+      "counts": {
+        "2020": 216,
+        "2019": 200,
+        "2018": 243,
+        "2017": 302
+      },
+      "authors": [],
+      "grants": []
+    },
+    {
+      "doi": "10.1016/s0140-6736(11)61590-0",
+      "title": "RETRACTED: Cardiac stem cells in patients with ischaemic cardiomyopathy (SCIPIO): initial results of a randomised phase 1 trial",
+      "indexes": {
+        "publisher": false,
+        "retraction-watch": true,
+        "PubMed": true,
+        "OpenAlex": true
+      },
+      "updates": [
+        {
+          "doi": "10.1016/s0140-6736(14)60608-5",
+          "type": "expression_of_concern",
+          "source": "retraction-watch",
+          "date": "2014-04-12"
+        },
+        {
+          "doi": "10.1016/s0140-6736(19)30542-2",
+          "type": "retraction",
+          "source": "retraction-watch",
+          "date": "2019-03-14"
+        },
+        {
+          "doi": "10.1016/s0140-6736(19)30542-2",
+          "type": "erratum",
+          "source": "publisher",
+          "date": "2019-03-16"
+        }
+      ],
+      "is_notice": false,
+      "retracted": true,
+      "retracted_on": "2019-03-14",
+      "year": 2011,
+      "venue": "The Lancet",
+      "counts": {
+        "2020": 38,
+        "2019": 74,
+        "2018": 135,
+        "2017": 154
+      },
+      "authors": [],
+      "grants": []
+    },
+    {
+      "doi": "10.1016/s0140-6736(11)61215-4",
+      "title": "Use of secondary prevention drugs for cardiovascular disease in the community in high-income, middle-income, and low-income countries (the PURE Study): a prospective epidemiological survey",
+      "indexes": {
+        "publisher": false,
+        "retraction-watch": false,
+        "PubMed": false,
+        "OpenAlex": false
+      },
+      "updates": [],
+      "is_notice": false,
+      "retracted": false,
+      "retracted_on": null,
+      "year": 2011,
+      "venue": "The Lancet",
+      "counts": {
+        "2020": 58,
+        "2019": 74,
+        "2018": 73,
+        "2017": 94
+      },
+      "authors": [],
+      "grants": []
+    },
+    {
+      "doi": "10.1016/s0140-6736(11)60698-3",
+      "title": "Effect of early intensive multifactorial therapy on 5-year cardiovascular outcomes in individuals with type 2 diabetes detected by screening (ADDITION-Europe): a cluster-randomised trial",
+      "indexes": {
+        "publisher": false,
+        "retraction-watch": false,
+        "PubMed": false,
+        "OpenAlex": false
+      },
+      "updates": [],
+      "is_notice": false,
+      "retracted": false,
+      "retracted_on": null,
+      "year": 2011,
+      "venue": "The Lancet",
+      "counts": {
+        "2020": 38,
+        "2019": 36,
+        "2018": 33,
+        "2017": 43
+      },
+      "authors": [],
+      "grants": []
+    }
+  ],
+  "notices": [
+    {
+      "doi": "10.1056/nejmc2021225",
+      "title": "Retraction: Cardiovascular Disease, Drug Therapy, and Mortality in Covid-19. N Engl J Med. DOI: 10.1056/NEJMoa2007621."
+    },
+    {
+      "doi": "10.1016/s0140-6736(20)31324-6",
+      "title": "Retraction\u2014Hydroxychloroquine or chloroquine with or without a macrolide for treatment of COVID-19: a multinational registry analysis"
+    }
+  ],
+  "citations": [
+    {
+      "target": "10.1056/nejmoa2007621",
+      "citing": "10.1038/s41598-025-17722-7",
+      "published": "2025-08-29",
+      "location": "PMC12397397, Introduction, CR12"
+    }
+  ],
+  "trials": [
+    {
+      "id": "NCT04280705",
+      "status": "COMPLETED",
+      "completed": "2020-05-21",
+      "as_of": "2027-01-02",
+      "posted": true,
+      "primary": [
+        "Time to Recovery"
+      ],
+      "reported": [
+        "Time to Recovery"
+      ],
+      "publications": [
+        "10.1056/nejmoa2007764"
+      ]
+    }
+  ],
+  "reviews": [
+    {
+      "method": "Crossref retraction link",
+      "id": "10.1056/nejmoa2007621",
+      "reviewer": "PubMed publication type",
+      "flag": true,
+      "reference": true
+    },
+    {
+      "method": "Crossref retraction link",
+      "id": "10.1016/s0140-6736(20)31180-6",
+      "reviewer": "PubMed publication type",
+      "flag": true,
+      "reference": true
+    },
+    {
+      "method": "Crossref retraction link",
+      "id": "10.1056/nejmoa2007764",
+      "reviewer": "PubMed publication type",
+      "flag": false,
+      "reference": false
+    },
+    {
+      "method": "Crossref retraction link",
+      "id": "10.1056/nejmoa1200303",
+      "reviewer": "PubMed publication type",
+      "flag": true,
+      "reference": true
+    },
+    {
+      "method": "Crossref retraction link",
+      "id": "10.1056/nejmoa1212914",
+      "reviewer": "PubMed publication type",
+      "flag": false,
+      "reference": false
+    }
+  ]
+}

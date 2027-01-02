@@ -21,14 +21,17 @@
 <label class="option"><input type="checkbox" id="grants"> Include public NIH and NSF grant searches for a confirmed author</label>
 </section>
 <section id="fileBox" hidden>
-<label for="upload">PDF, Excel, CSV or TSV · 25 MB maximum</label>
-<input type="file" id="upload" accept=".pdf,.csv,.xlsx,.xlsm,.tsv">
+<label for="upload">PDF, Excel, CSV, TSV or history JSON · 25 MB maximum</label>
+<input type="file" id="upload" accept=".pdf,.csv,.xlsx,.xlsm,.tsv,.json" multiple>
 <p>Your file and any identifiers stay in this tab. No external lookups or server uploads.</p>
 <label class="option"><input type="checkbox" id="images"> Compare embedded images in an approved public PDF</label>
 </section>
 <div class="actions"><button id="submit" disabled>Run checks →</button><button type="button" id="example" disabled>Try a sample paper</button>
 <button type="button" id="reset">Clear</button></div>
 </form>
+<details class="historyIntro"><summary>Publication history · 12 checks</summary>
+<p>DOI and confirmed author reports run the available checks automatically. To compare past records, choose Private file and select saved JSON reports together, oldest first. Files stay on your device.</p>
+<p><button type="button" id="tryHistory" disabled>Try the eight-paper review</button> <a href="./history.json" download>Download real-paper example</a> · <a href="https://github.com/jaselton/institutional-integrity-audit/blob/main/docs/history.md">Input guide and limits</a> · Methods inspired by <a href="https://asturiasproject.com/methods.html#retraction-tracker">The Asturias Project</a></p></details>
 <div id="status" role="status">Loading the on-device engine…</div>
 <section id="report" tabindex="-1"></section>
 <aside id="review" hidden aria-labelledby="nextTitle">
