@@ -23,6 +23,7 @@ from .http import add_query, request_json
 from .hygiene import check_works
 from .ids import DOI_RE, normalize_doi
 from .notices import check_notices
+from .significance import Screen
 from .openalex import affiliation_flags, list_works, resolve_author
 from .review import binary, compare_reference, trial
 from .sheets import check_spreadsheet, load_table
@@ -97,6 +98,7 @@ class Audit:
         self.refs = []
         self.identifiers = {}
         self.outcomes = {}
+        self.screen = Screen()
 
     def add(self, name, summary, details=None, state="checked"):
         self.entries.append(dict(check=name, summary=summary, state=state, details=details))
@@ -113,12 +115,15 @@ class Audit:
             return None
 
     def finish(self):
+        if not any(e["check"] == "Statistical reporting" for e in self.entries):
+            self.screen.emit(self)
         self.report["counts"] = dict(Counter(e["state"] for e in self.entries))
         self.report["limits"] = ("Screening only. Read the source and test alternative explanations. "
                                  "A notice or numeric flag does not establish misconduct or loss of a conclusion.")
         return clean(self.report)
 
     def scan_text(self, text, location):
+        self.screen.scan(text, location)
         for doi in set(extract_dois(text)):
             self.identifiers.setdefault(doi, []).append(location)
         hits = [m.group() for m in re.finditer(r"(?i)\bp\s*[=<≤>]\s*-?(?:\d*\.)?\d+(?:e[+-]?\d+)?", text)
@@ -336,6 +341,23 @@ class Audit:
             return
         fields = set(keys)
         records = [dict(zip(keys, [v.strip() for v in r])) for r in rows]
+        for i, record in enumerate(records, 1):
+            p = next((record[k] for k in ("p", "p_value", "pvalue") if record.get(k)), "")
+            if not p or not re.fullmatch(r"[<>=≤≥]{0,2}\s*[.0-9Ee+-]+", p):
+                continue
+            test = record.get("test", "").lower()
+            value = record.get("statistic", "")
+            df = record.get("df", "")
+            if test == "f":
+                df = record.get("df1", "") + "," + record.get("df2", "")
+            prefix = ""
+            if test in ("t", "r", "f", "z", "chi-square", "χ²") and value:
+                prefix = test + ("(" + df + ")" if test != "z" else "") + "=" + value + ", "
+            condition = " ".join(record.get(k, "") for k in ("tail", "tails", "adjustment", "correction"))
+            if condition.strip() and condition.strip().lower() not in ("two-sided", "two-tailed", "2", "none"):
+                condition = "adjusted"
+            self.screen.scan(condition+" "+prefix+"p"+("" if p[0] in "<>=≤≥" else "=")+p,
+                             f"{label} · record {i}")
         if "group" in fields and fields & {"value", "measurement", "score"}:
             groups = sorted({r.get("group") for r in records if r.get("group")})
             if len(groups) == 2 and not fields & {"paired", "subject_id", "pair_id", "participant_id"}:

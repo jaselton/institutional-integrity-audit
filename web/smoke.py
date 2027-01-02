@@ -101,6 +101,15 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as folder:
         page.get_by_text('Show all',exact=True).click()
         assert page.evaluate('document.body.scrollWidth')<=390
         print(path.suffix,d['counts'],flush=True)
+    page.set_input_files('#upload',dict(name='example.csv',mimeType='text/csv',buffer=(
+        b'test,df1,df2,statistic,p_value,notes\nF,1,87,7.47,0.08,post hoc analyses\nz,,,2.0,.046,marginally significant\n')))
+    page.click('#submit')
+    page.get_by_text('Check p-values',exact=True).click()
+    panel=page.locator('#report>details[open]').first
+    assert '0.007598' in panel.inner_text()
+    assert 'Review the study plan · 2' in panel.inner_text()
+    assert 'Near .05 · 1' in panel.inner_text()
+    assert page.evaluate('document.body.scrollWidth')<=390
     assert not requests,requests
     assert not errors,errors
     print('No network requests during sample, file checks, filtering or export',flush=True)
