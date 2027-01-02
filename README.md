@@ -1,5 +1,11 @@
 # Institutional integrity audit
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="launch-still.webp">
+  <img src="launch.webp" width="100%" alt="Institutional Integrity Audit. Recheck the source record.">
+</picture>
+
+
 Audit the published research and grants of an institution, a department, or a single professor, and report verified data anomalies with the evidence.
 
 This repository is a public workflow for people using Claude Code, Codex, Cursor, or a chat assistant. It combines written audit rules, a small helper CLI, templates, and a fully fictional worked example.
