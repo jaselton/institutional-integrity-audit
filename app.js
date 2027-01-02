@@ -195,6 +195,47 @@ function reportActions(d,entries,tools,privateInput){
  const finding=$('finding')
  const checks=['review','gap','checked','off'].flatMap(state=>d.checks.filter(c=>c.state===state))
  checks.forEach((c,i)=>add(finding,'option',(i+1)+' · '+c.check+' · '+c.state))
+ const statIndex=checks.findIndex(c=>c.check==='Statistical reporting')
+ if(statIndex>=0){
+  const box=entries[statIndex], data=checks[statIndex].details
+  const panel=document.createElement('div')
+  panel.className='evidence'
+  box.querySelector('summary').after(panel)
+  const jump=add(tools,'button','Check p-values')
+  jump.onclick=()=>{finding.selectedIndex=statIndex;finding.onchange();$('inspect').click()}
+  add(panel,'b','What needs a closer look?')
+  add(panel,'p','A flag is a question about reporting. It cannot establish p-hacking. Verify the source, rounding, test direction, corrections and planned threshold.')
+  add(panel,'p',data.scope)
+  if(data.limited)add(panel,'p','Partial scan. The text or evidence limit was reached. Potential mismatches are withheld.')
+  if(data.held)add(panel,'p',data.held+' comparisons withheld. Check the methods before interpreting unadjusted calculations.')
+  for(const [term,where] of Object.entries(data.methods))add(panel,'p','Method cue · '+term+' · '+where)
+  if(!data.recalculated)add(panel,'p','No supported test and p-value pairs could be recalculated from the available text. A full paper or structured spreadsheet may help.')
+  const sections=[
+   ['Crossing the .05 cutoff','Check the reported result against the original analysis. These pairs fall on opposite sides of .05 even allowing for printed precision.',x=>x.result==='Opposite sides of .05'],
+   ['Other discrepancies','The printed numbers differ beyond ordinary rounding under the stated assumptions.',x=>x.result==='Check arithmetic'],
+   ['Near .05','Exact values from .040 up to but excluding .050. Counts reflect mentions, including possible repeats. This band is a review aid, not a test for selective reporting.',x=>x.near],
+   ['Review the study plan','Check the registration, exclusions and planned subgroups. Even a prespecified analysis or a discussion of another study can trigger these words.',x=>x.calculated===undefined && !['Check test assumptions','Near .05'].includes(x.result)],
+   ['Check the methods','Some results need additional context. Where shown, the calculation assumes an unadjusted test.',x=>['Check methods before comparing','Check test assumptions'].includes(x.result)],
+   ['Compatible with rounding','The reported and recomputed ranges overlap under the default assumptions.',x=>x.result==='Compatible with rounding']
+  ]
+  for(const [title,help,filter] of sections){
+   const rows=data.items.filter(filter)
+   if(!rows.length)continue
+   const group=add(panel,'details','')
+   add(group,'summary',title+' · '+rows.length)
+   group.open=title==='Crossing the .05 cutoff'
+   const content=add(group,'div','','evidence')
+   add(content,'p',help)
+   const list=add(content,'ol','')
+   for(const row of rows){
+    const li=add(list,'li','')
+    add(li,'b',row.result+' · '+row.location)
+    add(li,'div',row.evidence)
+    if(row.interval)add(li,'div','Calculated p ≈ '+row.calculated.toPrecision(4)+' · Rounding range '+row.interval.map(x=>x.toPrecision(4)).join(' to '))
+   }
+  }
+  add(panel,'p','Two-sided t, Pearson r and z. Upper-tail F and chi-square. Exact counts exclude inequalities. Check extraction against the original document.')
+ }
  const index=checks.findIndex(c=>c.check==='Country flags')
  if(index>=0 && checks[index].details?.groups){
   const box=entries[index], data=checks[index].details
